@@ -1392,6 +1392,9 @@
   .rk-dash p{ margin:0; font-size:12.5px; color:var(--rk-m); font-weight:600; }
   .rk-dash .rk-btns{ display:flex; gap:8px; flex-wrap:wrap; }
   .rk-live{ display:inline-flex; align-items:center; gap:6px; margin-top:6px; font-size:12px; font-weight:800; color:#8a4b00; background:#fff4cc; border-radius:99px; padding:4px 10px; }
+  .id-sw{ display:flex; gap:6px; margin:2px 0 8px; flex-wrap:wrap; }
+  .id-sw button{ border:1.5px solid #cfdbe6; background:#fff; color:#3d5566; border-radius:999px; padding:6px 12px; font:700 12.5px inherit; font-family:inherit; cursor:pointer; min-height:34px; }
+  .id-sw button.on{ background:#1565c0; border-color:#1565c0; color:#fff; }
   .ek-btns{ display:inline-flex; gap:6px; margin-left:auto; }
   .jab-baru{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; align-items:center; }
   .jab-baru input{ flex:1 1 200px; min-width:0; padding:8px 10px; border:1.5px solid #cfdbe6; border-radius:10px; font:inherit; font-size:13.5px; }
@@ -1584,9 +1587,9 @@
         <div id="suggest" class="suggest hidden"></div>
       </div>
       <div class="field">
-        <label for="inIc4">4 Digit Akhir No. K/P</label>
+        <label for="inIc4">4 Digit Akhir No. K/P / Pasport</label>
         <input id="inIc4" inputmode="numeric" maxlength="4" placeholder="• • • •" style="font-size:20px;letter-spacing:.4em;font-weight:800;text-align:center;">
-        <div class="hint">Kali pertama log masuk, 4 digit ini disimpan sebagai ID anda.</div>
+        <div class="hint">Kali pertama log masuk, 4 digit ini disimpan sebagai ID anda. Pemegang pasport: 4 nombor terakhir dalam no. pasport.</div>
       </div>
       <button class="btn btn-primary btn-block" id="btnLogin" style="margin-top:18px;">Log Masuk</button>
       <div class="msg" id="loginMsg"></div>
@@ -1598,8 +1601,11 @@
       <button class="backlink" onclick="authStep('a-login')">← Kembali ke log masuk</button>
       <h2>Daftar Staf</h2>
       <p class="lead">Nama anda tiada dalam rekod. Isi maklumat di bawah — UKI akan sahkan jabatan anda kemudian.</p>
-      <div class="field"><label for="dNama">Nama Penuh</label><input id="dNama" class="upper" autocomplete="off" placeholder="CTH: SITI AMINAH BINTI ABDULLAH"><div class="name-hint">🪪 Nama penuh <b>SEPERTI DALAM KAD PENGENALAN (IC)</b>. Nama ini akan digunakan untuk log masuk.</div></div>
-      <div class="field"><label for="dIc">No. Kad Pengenalan</label><input id="dIc" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12 digit tanpa sengkang"></div>
+      <div class="field"><label for="dNama">Nama Penuh</label><input id="dNama" class="upper" autocomplete="off" placeholder="CTH: SITI AMINAH BINTI ABDULLAH"><div class="name-hint">🪪 Nama penuh <b id="dNamaDok">SEPERTI DALAM KAD PENGENALAN (IC)</b>. Nama ini akan digunakan untuk log masuk.</div></div>
+      <div class="field"><label for="dIc" id="dIcLbl">No. Kad Pengenalan</label>
+        <div class="id-sw" role="group" aria-label="Jenis dokumen pengenalan"><button type="button" data-idj="kp" class="on" aria-pressed="true">MyKad</button><button type="button" data-idj="pasport" aria-pressed="false">Pasport (bukan warganegara)</button></div>
+        <input id="dIc" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12 digit tanpa sengkang">
+        <div class="hint" id="dIcHint">4 digit akhir No. K/P akan jadi ID log masuk anda.</div></div>
       <div class="field"><label for="dTel">No. Telefon</label><input id="dTel" inputmode="tel" maxlength="12" placeholder="cth: 0123456789"></div>
       <div class="field"><label for="dJab" id="dJabLbl">Jabatan / Unit</label><select id="dJab"><option value="">— Pilih jabatan anda —</option></select><input id="dUnitLain" class="hidden" placeholder="Nyatakan nama unit anda" style="margin-top:8px"><div class="hint" id="dJabHint">Tidak pasti? Pilih <b>Tidak pasti</b> — UKI akan sahkan.</div></div>
       <div class="field hidden" id="dInstWrap"><label for="dInst">Institusi / Universiti / Kolej</label><input id="dInst" placeholder="cth: Kolej Kejururawatan …"></div>
@@ -2420,7 +2426,22 @@ function bukaLogin(){
 const upperInput = el => el.addEventListener('input', () => { const p = el.selectionStart; el.value = el.value.toUpperCase(); try { el.setSelectionRange(p, p); } catch(e){} });
 upperInput($('inNama')); upperInput($('dNama'));
 $('inIc4').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g,'').slice(0,4));
-$('dIc').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g,'').slice(0,12));
+STATE.idJenis = 'kp';
+function kemasIdHint(){
+  const v = $('dIc').value, nom = v.replace(/\D/g, '');
+  $('dIcHint').innerHTML = STATE.idJenis === 'pasport'
+    ? (nom.length >= 4 ? `ID log masuk anda: <b>${esc(nom.slice(-4))}</b> (4 nombor terakhir dalam no. pasport).` : 'Taip no. pasport penuh. <b>4 nombor terakhir</b> dalam no. pasport akan jadi ID log masuk anda.')
+    : '4 digit akhir No. K/P akan jadi ID log masuk anda.';
+}
+function setIdJenis(j){
+  STATE.idJenis = j; const ps = j === 'pasport', el = $('dIc');
+  document.querySelectorAll('[data-idj]').forEach(b => { const on = b.dataset.idj === j; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('dIcLbl').textContent = ps ? 'No. Pasport' : 'No. Kad Pengenalan'; $('dNamaDok').textContent = ps ? 'SEPERTI DALAM PASPORT' : 'SEPERTI DALAM KAD PENGENALAN (IC)';
+  el.value = ''; el.maxLength = ps ? 15 : 12; el.inputMode = ps ? 'text' : 'numeric'; el.placeholder = ps ? 'cth: A12345678' : '12 digit tanpa sengkang';
+  kemasIdHint();
+}
+document.querySelectorAll('[data-idj]').forEach(b => b.addEventListener('click', () => setIdJenis(b.dataset.idj)));
+$('dIc').addEventListener('input', e => { e.target.value = STATE.idJenis === 'pasport' ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,15) : e.target.value.replace(/\D/g,'').slice(0,12); kemasIdHint(); });
 $('dTel').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g,'').slice(0,12));
 
 let sugTimer = null, sugSeq = 0;
@@ -2504,16 +2525,17 @@ function isiJabDaftar(){ const el = $('dJab'), v = el.value, ptd = STATE.kat ===
   el.value = [...el.options].some(o => o.value === v) ? v : ''; kemasUnitLain(); }
 function kemasUnitLain(){ $('dUnitLain').classList.toggle('hidden', !(STATE.kat === 'bukan-klinikal' && isLain($('dJab').value))); }
 $('dJab').addEventListener('change', kemasUnitLain);
-function bukaDaftar(){ isiJabDaftar(); $('dNama').value = $('inNama').value || ''; $('dInstWrap').classList.toggle('hidden', STATE.status !== 'attachment'); msg('daftarMsg', ''); authStep('a-daftar'); }
+function bukaDaftar(){ isiJabDaftar(); setIdJenis('kp'); $('dNama').value = $('inNama').value || ''; $('dInstWrap').classList.toggle('hidden', STATE.status !== 'attachment'); msg('daftarMsg', ''); authStep('a-daftar'); }
 $('btnDaftar').addEventListener('click', async () => {
   const ptd = STATE.kat === 'bukan-klinikal', pilih = $('dJab').value, unit = ptd ? nilaiUnit(pilih, $('dUnitLain').value) : '';
-  const body = { type:'daftar', nama: $('dNama').value.trim().toUpperCase(), ic: $('dIc').value.trim(), telefon: $('dTel').value.trim(), emel: $('dEmel').value.trim(), kategori: STATE.kat, status: STATE.status || 'baru', institusi: $('dInst').value.trim(), jabatan: ptd ? jabPtdJS() : pilih, unit };
+  const body = { type:'daftar', nama: $('dNama').value.trim().toUpperCase(), ic: $('dIc').value.trim(), telefon: $('dTel').value.trim(), emel: $('dEmel').value.trim(), kategori: STATE.kat, status: STATE.status || 'baru', institusi: $('dInst').value.trim(), jabatan: ptd ? jabPtdJS() : pilih, unit, jenisId: STATE.idJenis };
   if (ptd && !pilih) return msg('daftarMsg', 'Sila pilih unit anda.', 'err');
   if (ptd && !unit) return msg('daftarMsg', 'Sila tulis nama unit anda.', 'err');
   if (!body.jabatan) return msg('daftarMsg', 'Sila pilih jabatan / unit anda (atau "Belum ada jabatan").', 'err');
   if (body.status === 'attachment' && !body.institusi) return msg('daftarMsg', 'Sila isi institusi / universiti anda.', 'err');
   if (!body.nama) return msg('daftarMsg', 'Sila isi nama penuh.', 'err');
-  if (!/^\d{12}$/.test(body.ic)) return msg('daftarMsg', 'No. K/P mesti 12 digit.', 'err');
+  if (body.jenisId === 'pasport'){ if (!/^[A-Z0-9]{6,15}$/.test(body.ic) || body.ic.replace(/\D/g, '').length < 4) return msg('daftarMsg', 'No. pasport tidak sah (6–15 huruf/nombor, sekurang-kurangnya 4 nombor).', 'err'); }
+  else if (!/^\d{12}$/.test(body.ic)) return msg('daftarMsg', 'No. K/P mesti 12 digit. Bukan warganegara? Pilih <b>Pasport</b>.', 'err');
   if (!/^\d{9,12}$/.test(body.telefon)) return msg('daftarMsg', 'No. telefon tidak sah.', 'err');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.emel)) return msg('daftarMsg', 'Emel tidak sah.', 'err');
   const b = $('btnDaftar'); busy(b, true, 'Menghantar…');
@@ -2527,7 +2549,9 @@ $('btnDaftar').addEventListener('click', async () => {
     $('inNama').value = d.nama; $('inIc4').value = '';
     ['dNama','dIc','dTel','dEmel','dInst','dJab','dUnitLain'].forEach(i => $(i).value = ''); kemasUnitLain();
     authStep('a-login');
-    msg('loginMsg', `✓ Pendaftaran berjaya (ID: <b>${esc(d.id)}</b>). Sila log masuk dengan 4 digit akhir No. K/P anda.`, 'ok');
+    msg('loginMsg', body.jenisId === 'pasport'
+      ? `✓ Pendaftaran berjaya (ID: <b>${esc(d.id)}</b>). Sila log masuk dengan 4 nombor terakhir pasport anda: <b>${esc(body.ic.replace(/\D/g, '').slice(-4))}</b>.`
+      : `✓ Pendaftaran berjaya (ID: <b>${esc(d.id)}</b>). Sila log masuk dengan 4 digit akhir No. K/P anda.`, 'ok');
     $('inIc4').focus();
   } catch(err){ msg('daftarMsg', '⚠ Tidak dapat sambung ke pelayan. Cuba lagi.', 'err'); }
   finally { busy(b, false); }
@@ -5085,7 +5109,7 @@ function lukisStaf(){
     <div class="sf-chips">${mods.map(m => `<span class="${s.modul.includes(m) ? 'y' : (m <= 2 ? 'n' : '')}">M${m} ${s.modul.includes(m) ? '✓' : '✗'}</span>`).join('')}<span>🏅 ${lc}/${Object.keys(s.badges).length - (/bukan/i.test(s.kategori || '') ? 1 : 0)} lencana</span></div>
     <div class="sf-grid">
       <div class="wide"><label>Nama penuh (seperti dalam IC)</label><input id="sfNama" class="upper" value="${esc(s.nama)}"></div>
-      <div><label>No. Kad Pengenalan</label><input id="sfKp" inputmode="numeric" maxlength="12" value="${esc(s.noKp)}" placeholder="12 digit tanpa sengkang"><small>4 digit akhir = ID log masuk</small></div>
+      <div><label>No. K/P atau Pasport</label><input id="sfKp" maxlength="15" value="${esc(s.noKp)}" placeholder="12 digit, atau no. pasport"><small>4 nombor terakhir = ID log masuk</small></div>
       <div><label>ID log masuk (4 digit akhir IC)</label><input id="sfIc4" inputmode="numeric" maxlength="4" value="${esc(s.ic4)}" placeholder="kosong = staf tetapkan sendiri"><small>${s.ic4 ? 'Kosongkan jika staf tersalah masuk — staf boleh tetapkan semula.' : 'Belum ditetapkan — akan disimpan bila staf log masuk kali pertama.'}</small></div>
       <div><label>No. telefon</label><input id="sfTel" inputmode="tel" maxlength="12" value="${esc(s.telefon)}" placeholder="01xxxxxxxx"></div>
       <div><label>Emel</label><input id="sfEmel" type="email" value="${esc(s.emel)}" placeholder="nama@moh.gov.my"></div>
@@ -5101,7 +5125,11 @@ function lukisStaf(){
       <button class="btn btn-ghost" type="button" id="bSfKeluar" style="color:#c9302c;border-color:#f5bdb5">🗑 Keluarkan dari senarai</button>
     </div>
     <div id="sfOut"></div>`;
-  ['sfKp','sfIc4','sfTel'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); if (id === 'sfKp' && e.target.value.length === 12) $('sfIc4').value = e.target.value.slice(-4); }));
+  ['sfKp','sfIc4','sfTel'].forEach(id => $(id).addEventListener('input', e => {
+    if (id !== 'sfKp'){ e.target.value = e.target.value.replace(/\D/g, ''); return; }
+    const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15), nom = v.replace(/\D/g, ''); e.target.value = v;
+    if ((/[A-Z]/.test(v) && nom.length >= 4) || /^\d{12}$/.test(v)) $('sfIc4').value = nom.slice(-4);
+  }));
   upperInput($('sfNama'));
   $('bSfSimpan').onclick = simpanStaf;
   $('bSfKeluar').onclick = lukisKeluar;
@@ -5112,7 +5140,7 @@ async function simpanStaf(){
   busy(b, true, 'Menyimpan…'); msg('sfMsg', '');
   try { const d = await apiPost({ type:'coord_staf_kemas', pin: STATE.coPin, id: s.id, staf: baru });
     if (!d.ok) return msg('sfMsg', esc(d.error), 'err');
-    Object.assign(s, baru, { ic4: baru.ic4 || (baru.noKp ? baru.noKp.slice(-4) : '') }); segarSenarai(); toast('✓ Maklumat staf disimpan'); tutupStaf();
+    Object.assign(s, baru, { ic4: baru.ic4 || String(baru.noKp || '').replace(/\D/g, '').slice(-4) }); segarSenarai(); toast('✓ Maklumat staf disimpan'); tutupStaf();
   } catch(e){ msg('sfMsg', '⚠ Gagal sambung ke pelayan.', 'err'); } finally { busy(b, false); }
 }
 function segarSenarai(){ CO.cache = {}; if (STATE.coRole !== 'liaison') { try { reloadCo(); } catch(e){} } if (CO.dash) CO.dash = null; loadStaf(); if (STATE.coRole === 'liaison') loadLiaisonDash(); else loadCoDashboard && loadCoDashboard(); }
@@ -6262,7 +6290,15 @@ const I18N_EN = {
   'Log Masuk':'Log In', 'Nama penuh & 4 digit akhir No. K/P':'Full name & last 4 digits of IC No.', 'Nama Penuh':'Full Name',
   '🪪 Tulis nama penuh':'🪪 Write your full name', 'SEPERTI DALAM KAD PENGENALAN (IC)':'AS IN YOUR IDENTITY CARD (IC)',
   ', termasuk BIN / BINTI / A/L / A/P.':', including BIN / BINTI / A/L / A/P.',
-  '4 Digit Akhir No. K/P':'Last 4 Digits of IC No.', 'Kali pertama log masuk, 4 digit ini disimpan sebagai ID anda.':'On your first login, these 4 digits are saved as your ID.',
+  '4 Digit Akhir No. K/P':'Last 4 Digits of IC No.', '4 Digit Akhir No. K/P / Pasport':'Last 4 Digits of IC / Passport No.',
+  'Kali pertama log masuk, 4 digit ini disimpan sebagai ID anda. Pemegang pasport: 4 nombor terakhir dalam no. pasport.':'On your first login, these 4 digits are saved as your ID. Passport holders: the last 4 numbers in your passport number.',
+  'Pasport (bukan warganegara)':'Passport (non-citizen)', 'No. Pasport':'Passport No.', 'cth: A12345678':'e.g. A12345678',
+  '4 digit akhir No. K/P akan jadi ID log masuk anda.':'The last 4 digits of your IC No. will be your login ID.',
+  'Taip no. pasport penuh.':'Type your full passport number.', '4 nombor terakhir':'The last 4 numbers', 'dalam no. pasport akan jadi ID log masuk anda.':'in your passport number will be your login ID.',
+  'ID log masuk anda:':'Your login ID:', '(4 nombor terakhir dalam no. pasport).':'(last 4 numbers in your passport number).',
+  'No. pasport tidak sah (6–15 huruf/nombor, sekurang-kurangnya 4 nombor).':'Invalid passport number (6–15 letters/numbers, at least 4 numbers).',
+  'No. K/P mesti 12 digit. Bukan warganegara? Pilih':'IC No. must be 12 digits. Not a citizen? Choose', 'Pasport':'Passport',
+ 'Kali pertama log masuk, 4 digit ini disimpan sebagai ID anda.':'On your first login, these 4 digits are saved as your ID.',
   'Nama tiada dalam senarai?':'Name not on the list?', 'Daftar di sini':'Register here', '← Kembali ke log masuk':'← Back to login',
   'Daftar Staf':'Staff Registration', 'Nama anda tiada dalam rekod. Isi maklumat di bawah — UKI akan sahkan jabatan anda kemudian.':'Your name is not in our records. Fill in the details below — UKI will confirm your department later.',
   '🪪 Nama penuh':'🪪 Full name', '. Nama ini akan digunakan untuk log masuk.':'. This name will be used to log in.',
@@ -6276,6 +6312,11 @@ const I18N_EN = {
   '⚠ Tidak dapat sambung ke pelayan. Cuba lagi.':'⚠ Unable to connect to the server. Please try again.',
   'Sila isi institusi / universiti anda.':'Please fill in your institution / university.', 'No. telefon tidak sah.':'Invalid phone number.', 'Emel tidak sah.':'Invalid email.',
   '). Sila log masuk dengan 4 digit akhir No. K/P anda.':'). Please log in with the last 4 digits of your IC No.',
+  '). Sila log masuk dengan 4 nombor terakhir pasport anda:':'). Please log in with the last 4 numbers of your passport:',
+  'SEPERTI DALAM PASPORT':'AS IN YOUR PASSPORT', 'Jabatan / Unit':'Department / Unit',
+  'Belum ada jabatan (belum ditempatkan)':'No department yet (not yet placed)', 'Tidak pasti':'Not sure', '— Pilih jabatan anda —':'— Choose your department —',
+  'Baru lapor diri dan belum ditempatkan? Pilih':'Just reported for duty and not yet placed? Choose', 'Belum ada jabatan':'No department yet',
+  '. Anda tetap boleh mula latihan; UKI akan kemas kini jabatan kemudian.':'. You can still start training; UKI will update your department later.',
   'Selamat datang! 4 digit No. K/P anda kini disimpan sebagai ID log masuk.':'Welcome! Your 4 IC digits are now saved as your login ID.',
   '4 digit No. K/P tidak sepadan dengan rekod. Hubungi UKI (ext. 1153) jika anda terlupa.':'The 4 IC digits do not match our records. Contact UKI (ext. 1153) if you have forgotten.',
   'ID mesti 4 digit akhir No. K/P.':'ID must be the last 4 digits of your IC No.', 'No. K/P mesti 12 digit.':'IC No. must be 12 digits.',
