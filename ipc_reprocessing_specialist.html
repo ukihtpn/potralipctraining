@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>IPC HTPN — Steri-Flap 3D Arcade Mission</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js for 3D Characters & Monsters -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            htpn: {
+              void: '#030814',
+              surface: '#07162c',
+              card: '#0d223f',
+              border: '#1b3b64',
+              teal: '#0df2c9',
+              cyan: '#00d4ff',
+              laser: '#ff0055',
+              amber: '#ffb703'
+            }
+          },
+          fontFamily: {
+            arcade: ['Orbitron', 'sans-serif'],
+            tech: ['Chakra Petch', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: #030814;
+      min-height: 100vh;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    #flappy-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 6px); }
+      40% { transform: translate(8px, -6px); }
+      60% { transform: translate(-5px, -4px); }
+      80% { transform: translate(5px, 4px); }
+    }
+    .shake-hazard {
+      animation: screenShake 0.35s ease-in-out;
+    }
+
+    @keyframes laserSweep {
+      0% { top: 0%; opacity: 0.3; }
+      50% { top: 96%; opacity: 0.95; }
+      100% { top: 0%; opacity: 0.3; }
+    }
+    .laser-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #0df2c9, #00d4ff, #0df2c9, transparent);
+      box-shadow: 0 0 14px #0df2c9;
+      animation: laserSweep 2.8s infinite ease-in-out;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bob {
+      animation: floatBob 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-100 font-sans antialiased flex flex-col min-h-screen">
+
+  <!-- AUDIO SYNTHESIZER & ASCENDING TENSION BGM -->
+  <script>
+    class SteriAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmPlaying = false;
+        this.bgmTimer = null;
+        this.stepIndex = 0;
+        this.currentSector = 1;
+        this.totalSectors = 15;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      startBGM() {
+        this.init();
+        if (this.muted || this.bgmPlaying) return;
+        this.bgmPlaying = true;
+        this.stepIndex = 0;
+        this.playChiptuneStep();
+      }
+      stopBGM() {
+        this.bgmPlaying = false;
+        if (this.bgmTimer) clearTimeout(this.bgmTimer);
+      }
+      setSector(sec) {
+        this.currentSector = sec;
+      }
+      playChiptuneStep() {
+        if (!this.bgmPlaying || this.muted) return;
+        try {
+          const progress = (this.currentSector - 1) / (this.totalSectors - 1);
+          const pitchMult = 1 + (progress * 0.35);
+          const stepMs = Math.max(115, 195 - (progress * 75));
+
+          const melodyPattern = [
+            659.25, 659.25, 0, 659.25, 0, 523.25, 659.25, 0,
+            783.99, 0, 0, 0, 392.00, 0, 0, 0,
+            523.25, 0, 0, 392.00, 0, 0, 329.63, 0,
+            440.00, 0, 493.88, 0, 466.16, 440.00, 0, 0
+          ];
+          const bassPattern = [
+            130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+            196.00, 0, 246.94, 0, 196.00, 0, 146.83, 0,
+            130.81, 0, 164.81, 0, 196.00, 0, 164.81, 0,
+            174.61, 0, 196.00, 0, 220.00, 0, 196.00, 0
+          ];
+
+          const idx = this.stepIndex % melodyPattern.length;
+          const melFreq = melodyPattern[idx];
+          const bassFreq = bassPattern[idx];
+          const t = this.ctx.currentTime;
+
+          if (melFreq > 0) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(melFreq * pitchMult, t);
+            gain.gain.setValueAtTime(0.055, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.11);
+          }
+
+          if (bassFreq > 0) {
+            const bOsc = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bOsc.type = 'triangle';
+            bOsc.frequency.setValueAtTime(bassFreq * pitchMult, t);
+            bGain.gain.setValueAtTime(0.09, t);
+            bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+            bOsc.connect(bGain);
+            bGain.connect(this.ctx.destination);
+            bOsc.start(t);
+            bOsc.stop(t + 0.13);
+          }
+
+          this.stepIndex++;
+          this.bgmTimer = setTimeout(() => this.playChiptuneStep(), stepMs);
+        } catch(e) {}
+      }
+      playFlap() {
+        if (this.muted) return;
+        this.init();
+        try {
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(240, t);
+          osc.frequency.exponentialRampToValueAtTime(680, t + 0.12);
+          gain.gain.setValueAtTime(0.09, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        } catch(e) {}
+      }
+      playZap() {
+        if (this.muted) return;
+        this.init();
+        try {
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(987.77, t);
+          osc.frequency.setValueAtTime(1318.51, t + 0.075);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.32);
+        } catch(e) {}
+      }
+      playBlip(freq = 660, dur = 0.07) {
+        if (this.muted) return;
+        this.init();
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.07, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + dur);
+        } catch(e) {}
+      }
+      playCorrect() {
+        if (this.muted) return;
+        this.init();
+        try {
+          const notes = [329.63, 392.00, 659.25, 523.25, 587.33, 783.99];
+          notes.forEach((f, i) => {
+            const t = this.ctx.currentTime + i * 0.065;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.09, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.14);
+          });
+        } catch(e) {}
+      }
+      playFail() {
+        if (this.muted) return;
+        this.init();
+        try {
+          const t = this.ctx.currentTime;
+          [0, 0.12, 0.24].forEach((offset, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            const f = 320 - idx * 65;
+            osc.frequency.setValueAtTime(f, t + offset);
+            osc.frequency.linearRampToValueAtTime(f * 0.65, t + offset + 0.1);
+            gain.gain.setValueAtTime(0.14, t + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.11);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t + offset);
+            osc.stop(t + offset + 0.11);
+          });
+        } catch(e) {}
+      }
+      playVoiceComms(charKey) {
+        if (this.muted) return;
+        this.init();
+        try {
+          const pitches = {
+            nurse: [523.25, 659.25, 783.99],
+            doctor: [392.00, 493.88, 587.33],
+            tech: [440.00, 554.37, 659.25],
+            officer: [329.63, 392.00, 523.25]
+          };
+          const seq = pitches[charKey] || [523.25, 659.25, 783.99];
+          seq.forEach((f, i) => {
+            const t = this.ctx.currentTime + i * 0.055;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.08, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.08);
+          });
+        } catch(e) {}
+      }
+      playBubble() {
+        if (this.muted) return;
+        this.init();
+        try {
+          [0, 0.07, 0.14].forEach((delay, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const f = 380 + idx * 160;
+            osc.frequency.setValueAtTime(f, this.ctx.currentTime + delay);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.7, this.ctx.currentTime + delay + 0.06);
+            gain.gain.setValueAtTime(0.11, this.ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + 0.065);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + delay);
+            osc.stop(this.ctx.currentTime + delay + 0.065);
+          });
+        } catch(e) {}
+      }
+      playVictoryFanfare() {
+        if (this.muted) return;
+        this.init();
+        try {
+          const notes = [
+            196.00, 261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 659.25,
+            207.65, 261.63, 311.13, 415.30, 523.25, 622.25, 830.61, 622.25,
+            233.08, 293.66, 349.23, 466.16, 587.33, 698.46, 932.33, 932.33, 932.33, 1046.50
+          ];
+          const times = [
+            0.00, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.80,
+            1.05, 1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.85,
+            2.10, 2.20, 2.30, 2.40, 2.50, 2.60, 2.70, 2.90, 3.05, 3.20
+          ];
+          notes.forEach((f, i) => {
+            const t = this.ctx.currentTime + times[i];
+            const dur = i === notes.length - 1 ? 0.55 : 0.14;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f, t);
+            gain.gain.setValueAtTime(0.09, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur);
+          });
+        } catch(e) {}
+      }
+    }
+    const sfx = new SteriAudio();
+  </script>
+
+  <!-- TOP ARCADE HUD BAR -->
+  <header class="w-full bg-htpn-surface/95 border-b border-htpn-border sticky top-0 z-30 px-3 md:px-6 py-2.5 backdrop-blur-lg shadow-xl">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      
+      <!-- Brand -->
+      <div class="flex items-center space-x-2.5">
+        <div class="w-10 h-10 rounded-xl bg-htpn-card border-2 border-htpn-teal flex items-center justify-center text-htpn-teal shadow-lg shadow-htpn-teal/30">
+          <i class="fa-solid fa-jet-fighter-up text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="text-[10px] font-arcade tracking-wider text-htpn-teal font-bold">IPC HTPN KAJANG</span>
+            <span class="text-[9px] bg-rose-950 text-rose-300 border border-rose-600 px-1.5 py-0.2 rounded font-arcade font-extrabold">STERI-FLAP ARCADE</span>
+          </div>
+          <h1 class="text-sm md:text-base font-black font-arcade tracking-wider text-white">
+            REPROCESSING SPECIALIST
+          </h1>
+        </div>
+      </div>
+
+      <!-- HUD Dials -->
+      <div class="flex items-center space-x-2 md:space-x-3 font-arcade text-xs">
+        <div class="bg-htpn-card border border-htpn-teal/40 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+          <i class="fa-solid fa-trophy text-amber-400"></i>
+          <div>
+            <span class="text-[8px] text-slate-400 block font-tech leading-none">SCORE</span>
+            <span id="hud-score" class="font-extrabold text-htpn-teal text-sm">0</span>
+          </div>
+        </div>
+
+        <div class="bg-htpn-card border border-htpn-border px-3 py-1.5 rounded-xl flex items-center space-x-2">
+          <i class="fa-solid fa-flag-checkered text-cyan-400"></i>
+          <div>
+            <span class="text-[8px] text-slate-400 block font-tech leading-none">GATE</span>
+            <span id="hud-level" class="font-extrabold text-white text-sm">1 / 15</span>
+          </div>
+        </div>
+
+        <button id="btn-audio" onclick="toggleAudio()" class="h-9 px-2.5 rounded-xl bg-htpn-card border border-htpn-border flex items-center space-x-1.5 text-htpn-teal hover:border-htpn-teal transition active:scale-95">
+          <i class="fa-solid fa-volume-high"></i>
+          <span class="text-[10px] font-arcade font-bold hidden sm:inline">BGM</span>
+        </button>
+
+        <button onclick="toggleAdminModal(true)" class="px-2.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded-xl transition text-xs font-tech" title="Question Bank">
+          <i class="fa-solid fa-database text-htpn-cyan"></i>
+        </button>
+
+        <a href="https://potraltraining.vercel.app/" class="px-3 py-2 bg-htpn-card hover:bg-htpn-border text-slate-200 border border-htpn-border rounded-xl transition text-xs font-tech flex items-center space-x-1">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span class="hidden sm:inline">Hub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Gate Progress Ribbon -->
+  <div class="bg-htpn-surface/80 border-b border-htpn-border py-1.5 px-3 overflow-x-auto">
+    <div id="level-dots-track" class="max-w-7xl mx-auto flex items-center gap-1.5 min-w-max text-xs font-arcade"></div>
+  </div>
+
+  <!-- MAIN FLAPPY ARENA CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 md:p-5 flex flex-col justify-center">
+
+    <!-- LIVE FLAPPY FLIGHT VIEWPORT -->
+    <div id="flight-arena-wrapper" class="relative w-full h-[540px] md:h-[580px] rounded-3xl overflow-hidden border-2 border-htpn-teal/50 shadow-2xl bg-htpn-void">
+      <canvas id="flappy-canvas"></canvas>
+
+      <!-- START OVERLAY (3D Character Roster & Launchpad) -->
+      <div id="screen-launchpad" class="absolute inset-0 bg-htpn-void/90 backdrop-blur-md flex flex-col items-center justify-between p-4 md:p-6 text-center z-20 overflow-y-auto">
+        
+        <div class="w-full flex flex-col items-center">
+          <div class="inline-flex items-center space-x-2 bg-htpn-card border border-htpn-teal/50 px-3.5 py-1 rounded-full text-[11px] font-arcade text-htpn-teal mb-2">
+            <span class="w-2 h-2 rounded-full bg-htpn-teal animate-ping"></span>
+            <span>IPC STERILISATION 3D FLOPPY GAME</span>
+          </div>
+
+          <h2 class="text-2xl md:text-4xl font-black font-arcade text-white tracking-tight">
+            CHOOSE YOUR <span class="text-htpn-teal">IPC CHAMPION</span>
+          </h2>
+          <p class="text-cyan-300 font-tech text-xs md:text-sm max-w-2xl mt-1">
+            Select your 3D healthcare hero, dodge <strong>Germ Monsters</strong>, collect Steri-Orbs, and defeat the <strong>Final Boss</strong> across 15 HTPN gates!
+          </p>
+        </div>
+
+        <!-- 3D Live Character Preview + Character Selection Roster -->
+        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-3 items-center my-2">
+          <!-- Interactive 3D Character Stage -->
+          <div class="md:col-span-4 bg-gradient-to-b from-htpn-card to-slate-950 border-2 border-htpn-teal/50 rounded-2xl p-2 flex flex-col items-center justify-center relative h-44 md:h-52 shadow-inner">
+            <canvas id="hero-3d-canvas" class="w-full h-full rounded-xl cursor-grab"></canvas>
+            <span id="selected-hero-badge" class="absolute bottom-2 px-3 py-0.5 bg-slate-950/90 border border-htpn-teal text-htpn-teal font-arcade text-[10px] rounded-full">
+              IPC NURSE (GAME GUIDE)
+            </span>
+          </div>
+
+          <!-- 4 Selectable IPC Champions + Enemy Threat Preview -->
+          <div class="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button onclick="selectHeroCharacter('nurse')" id="char-card-nurse" class="char-select-card p-2.5 rounded-2xl border-2 border-htpn-teal bg-cyan-950/60 text-left transition flex flex-col items-center text-center shadow-lg">
+              <div id="avatar-thumb-nurse" class="w-14 h-14 rounded-xl overflow-hidden border border-cyan-400 mb-1.5 shadow bg-slate-900"></div>
+              <span class="font-arcade font-bold text-[10px] text-white leading-tight">IPC NURSE</span>
+              <span class="font-tech text-[10px] text-htpn-teal">Game Guide</span>
+            </button>
+
+            <button onclick="selectHeroCharacter('doctor')" id="char-card-doctor" class="char-select-card p-2.5 rounded-2xl border border-htpn-border bg-htpn-card/80 hover:border-htpn-teal/60 text-left transition flex flex-col items-center text-center">
+              <div id="avatar-thumb-doctor" class="w-14 h-14 rounded-xl overflow-hidden border border-slate-300 mb-1.5 shadow bg-slate-900"></div>
+              <span class="font-arcade font-bold text-[10px] text-white leading-tight">IPC DOCTOR</span>
+              <span class="font-tech text-[10px] text-cyan-300">Clinical Advisor</span>
+            </button>
+
+            <button onclick="selectHeroCharacter('tech')" id="char-card-tech" class="char-select-card p-2.5 rounded-2xl border border-htpn-border bg-htpn-card/80 hover:border-htpn-teal/60 text-left transition flex flex-col items-center text-center">
+              <div id="avatar-thumb-tech" class="w-14 h-14 rounded-xl overflow-hidden border border-sky-300 mb-1.5 shadow bg-slate-900"></div>
+              <span class="font-arcade font-bold text-[10px] text-white leading-tight">STERI TECH</span>
+              <span class="font-tech text-[10px] text-sky-300">Process Expert</span>
+            </button>
+
+            <button onclick="selectHeroCharacter('officer')" id="char-card-officer" class="char-select-card p-2.5 rounded-2xl border border-htpn-border bg-htpn-card/80 hover:border-htpn-teal/60 text-left transition flex flex-col items-center text-center">
+              <div id="avatar-thumb-officer" class="w-14 h-14 rounded-xl overflow-hidden border border-amber-400 mb-1.5 shadow bg-slate-900"></div>
+              <span class="font-arcade font-bold text-[10px] text-white leading-tight">SAFETY OFFICER</span>
+              <span class="font-tech text-[10px] text-amber-300">Hazard Hunter</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats + Launch Controls -->
+        <div class="w-full max-w-2xl flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+          <div class="grid grid-cols-3 gap-2 w-full sm:w-auto flex-1 font-arcade text-xs">
+            <div class="bg-htpn-card/90 px-3 py-2 rounded-xl border border-htpn-border">
+              <span class="text-[8px] text-slate-400 font-tech block">CLEARED</span>
+              <span id="launchpad-cleared" class="text-htpn-teal font-bold text-xs">0 / 15</span>
+            </div>
+            <div class="bg-htpn-card/90 px-3 py-2 rounded-xl border border-htpn-border">
+              <span class="text-[8px] text-slate-400 font-tech block">SCORE</span>
+              <span id="launchpad-score" class="text-amber-400 font-bold text-xs">0</span>
+            </div>
+            <div class="bg-htpn-card/90 px-3 py-2 rounded-xl border border-htpn-border">
+              <span class="text-[8px] text-slate-400 font-tech block">BADGE</span>
+              <span id="launchpad-badge" class="text-slate-400 font-bold text-[10px]">LOCKED</span>
+            </div>
+          </div>
+
+          <button onclick="startFlappyMission()" class="w-full sm:w-auto bg-gradient-to-r from-htpn-teal via-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-arcade font-black py-3.5 px-8 rounded-2xl shadow-xl shadow-htpn-teal/30 transition flex items-center justify-center space-x-2.5 text-sm tracking-wider active:scale-95">
+            <i class="fa-solid fa-play text-lg"></i>
+            <span>LAUNCH 3D FLIGHT</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CRASH / GERM MONSTER BREACH OVERLAY -->
+      <div id="crash-banner" class="hidden absolute inset-0 bg-rose-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+        <div class="w-20 h-20 rounded-full bg-lime-950 border-2 border-lime-400 flex items-center justify-center text-lime-400 text-4xl mb-3 animate-bounce shadow-lg shadow-lime-500/30">
+          <i class="fa-solid fa-bacterium"></i>
+        </div>
+        <h3 class="text-2xl font-black font-arcade text-white mb-1">GERM MONSTER COLLISION!</h3>
+        <p class="text-xs md:text-sm text-rose-200 font-tech max-w-md mb-4">
+          A toxic bio-pathogen intercepted your flight! Tap below to activate your Steri-Shield and re-launch!
+        </p>
+        <button onclick="resumeDroneFlight()" class="px-7 py-3 bg-gradient-to-r from-htpn-teal to-cyan-400 text-slate-950 font-arcade font-black rounded-xl text-xs shadow-lg active:scale-95">
+          <i class="fa-solid fa-rotate-right mr-1.5"></i> RE-LAUNCH HERO
+        </button>
+      </div>
+
+      <!-- ON-SCREEN FLIGHT CONTROLS & LIVE CHARACTER COMMS -->
+      <div id="flight-hud-overlay" class="hidden absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
+        <div class="flex items-center space-x-2 bg-slate-950/85 border border-htpn-teal/50 px-3 py-1.5 rounded-2xl backdrop-blur-md">
+          <div id="hud-avatar-icon" class="w-9 h-9 rounded-lg overflow-hidden border border-cyan-400 bg-slate-900"></div>
+          <div class="text-left">
+            <span id="hud-hero-role" class="block text-[9px] font-arcade text-htpn-teal font-bold">IPC NURSE</span>
+            <span class="block text-[10px] font-tech text-slate-200">Tap / Space to Jet-Flap!</span>
+          </div>
+        </div>
+        <div id="next-gate-label" class="bg-slate-950/85 border border-rose-500/50 px-3 py-1.5 rounded-2xl text-[11px] font-arcade text-rose-300 backdrop-blur-md">
+          <i class="fa-solid fa-bacterium text-lime-400 mr-1"></i> GATE 01 AHEAD
+        </div>
+      </div>
+    </div>
+
+    <!-- TACTICAL CHECKPOINT PROTOCOL MODAL (With Character Reaction & Guidance) -->
+    <div id="modal-checkpoint" class="fixed inset-0 bg-black/85 backdrop-blur-md z-40 hidden flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+      <div id="game-card-container" class="bg-htpn-surface border-2 border-htpn-teal/60 w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl p-5 md:p-7 shadow-2xl relative">
+        
+        <!-- Header with Active Character Advisor -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-htpn-border">
+          <div class="flex items-center space-x-2.5">
+            <span id="level-badge" class="px-3 py-1 bg-htpn-card border border-htpn-teal text-htpn-teal font-arcade text-xs rounded-xl font-bold">
+              GATE 01
+            </span>
+            <span id="difficulty-badge" class="text-[10px] font-arcade text-cyan-300 bg-cyan-950/70 px-2.5 py-1 rounded-lg border border-cyan-700">
+              BASIC
+            </span>
+          </div>
+          <div class="flex items-center space-x-4 font-arcade text-xs">
+            <span class="text-slate-400">POINTS: <strong id="level-points" class="text-amber-400">100</strong></span>
+            <span class="text-slate-400">ATTEMPT: <strong id="level-attempt" class="text-white">1</strong></span>
+          </div>
+        </div>
+
+        <!-- Character Speech Banner (Matching Character Board Expressions) -->
+        <div id="character-speech-banner" class="mb-4 p-3 rounded-2xl bg-gradient-to-r from-htpn-card to-slate-900 border border-cyan-500/40 flex items-center space-x-3">
+          <div id="modal-char-avatar" class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-htpn-teal shrink-0 animate-bob shadow-lg bg-slate-900"></div>
+          <div class="flex-1">
+            <div class="flex items-center space-x-2">
+              <span id="modal-char-name" class="text-xs font-arcade font-bold text-htpn-teal">IPC NURSE (GAME GUIDE)</span>
+              <span id="modal-char-mood" class="text-[10px] font-arcade px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700">MISSION BRIEF</span>
+            </div>
+            <p id="modal-char-dialogue" class="text-xs text-slate-200 font-tech mt-0.5">
+              "Let's verify this sterilisation checkpoint together to neutralize the Germ Monster!"
+            </p>
+          </div>
+        </div>
+
+        <!-- Illustrated Level Panel Visual + Question Directive -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center mb-4 bg-htpn-void/80 p-3.5 rounded-2xl border border-htpn-border">
+          <div class="md:col-span-5 relative h-48 md:h-56 rounded-xl overflow-hidden border-2 border-cyan-500/40 bg-slate-900">
+            <div id="stage-illustrated-panel" class="w-full h-full"></div>
+            <div class="laser-line"></div>
+            <span id="stage-asset-name" class="absolute bottom-2 left-2 right-2 text-[10px] font-arcade font-bold bg-slate-950/90 text-htpn-teal border border-htpn-teal/50 px-2.5 py-1 rounded-lg truncate">
+              CLINICAL ASSET
+            </span>
+          </div>
+
+          <div class="md:col-span-7 space-y-2">
+            <h3 id="stage-title" class="text-lg md:text-xl font-black font-arcade text-white"></h3>
+            <p id="stage-objective" class="text-xs text-cyan-300 font-tech"></p>
+            <div id="stage-instruction" class="text-slate-200 text-xs md:text-sm leading-relaxed bg-htpn-card/70 p-3 rounded-xl border border-htpn-border"></div>
+
+            <!-- Real-time Soaking Timer (for HLD / Decontamination sectors) -->
+            <div id="soaking-tank-sim" class="hidden p-2.5 bg-cyan-950/80 border border-cyan-400/50 rounded-xl">
+              <div class="flex items-center justify-between text-xs font-arcade mb-1">
+                <span class="text-cyan-300 font-bold"><i class="fa-solid fa-flask-vial mr-1"></i> HLD SOAKING VAT</span>
+                <span id="tank-timer-val" class="text-amber-300 font-mono font-bold">20:00 MIN</span>
+              </div>
+              <div class="w-full bg-slate-950 h-4 rounded-lg overflow-hidden border border-cyan-800 relative">
+                <div id="tank-fluid-level" class="h-full bg-gradient-to-r from-htpn-teal to-cyan-400 w-0 transition-all"></div>
+              </div>
+              <div class="flex justify-between items-center mt-1.5 text-[10px] font-tech text-slate-300">
+                <span>Benchmark: ≥ 20 Min</span>
+                <button onclick="accelerateSoakTimer()" class="text-cyan-300 hover:text-white px-2 py-0.5 bg-htpn-surface border border-cyan-700 rounded font-arcade">
+                  Fast Soak x15
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Answer Arena -->
+        <div id="interactive-arena" class="my-4"></div>
+
+        <!-- Hint -->
+        <div id="hint-section" class="mb-3">
+          <button id="btn-hint" onclick="revealHint()" class="text-xs font-arcade text-amber-400 hover:text-amber-300 flex items-center space-x-1.5">
+            <i class="fa-solid fa-lightbulb"></i>
+            <span>REQUEST INTEL ADVISORY (-5 PTS)</span>
+          </button>
+          <div id="hint-box" class="hidden mt-2 p-2.5 bg-amber-950/70 border border-amber-500/50 rounded-xl text-xs text-amber-200 font-tech"></div>
+        </div>
+
+        <!-- Feedback Tray -->
+        <div id="feedback-tray" class="hidden my-3 p-3.5 rounded-2xl border">
+          <div class="flex items-start space-x-3">
+            <div id="feedback-icon" class="text-xl mt-0.5"></div>
+            <div class="flex-1">
+              <h5 id="feedback-title" class="font-black font-arcade text-xs mb-1"></h5>
+              <p id="feedback-text" class="text-xs text-slate-200 leading-relaxed"></p>
+              <div id="feedback-source" class="mt-1.5 text-[10px] font-mono text-cyan-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit / Continue Flight Actions -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-htpn-border">
+          <button onclick="resetCheckpointAnswers()" class="px-4 py-2 bg-htpn-card hover:bg-htpn-border text-slate-300 rounded-xl text-xs font-arcade">
+            <i class="fa-solid fa-rotate-left mr-1"></i> RESET
+          </button>
+
+          <button id="btn-submit" onclick="submitCurrentAnswer()" class="px-6 py-2.5 bg-gradient-to-r from-htpn-teal to-htpn-cyan text-slate-950 font-black font-arcade rounded-xl text-xs shadow-lg active:scale-95">
+            <i class="fa-solid fa-check mr-1"></i> VERIFY & BLAST GATE
+          </button>
+
+          <button id="btn-next" onclick="completeGateAndFly()" class="hidden px-7 py-2.5 bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black font-arcade rounded-xl text-xs shadow-xl animate-bounce active:scale-95">
+            CONTINUE FLIGHT <i class="fa-solid fa-jet-fighter-up ml-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISSION DEBRIEF & BADGE MODAL -->
+    <div id="screen-summary" class="hidden fixed inset-0 bg-htpn-void/95 backdrop-blur-xl z-40 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-htpn-surface border-2 border-htpn-teal/60 max-w-2xl w-full rounded-3xl p-6 md:p-8 text-center shadow-2xl">
+        <div class="w-24 h-24 mx-auto mb-4 rounded-3xl bg-gradient-to-br from-htpn-teal via-cyan-400 to-rose-400 p-1 shadow-2xl">
+          <div class="w-full h-full bg-slate-950 rounded-3xl flex items-center justify-center text-htpn-teal text-4xl">
+            <i class="fa-solid fa-award"></i>
+          </div>
+        </div>
+
+        <span class="text-xs font-arcade tracking-widest text-htpn-teal font-bold">ALL 15 FLIGHT GATES CLEARED</span>
+        <h2 class="text-2xl md:text-3xl font-black font-arcade text-white mt-1 mb-2">REPROCESSING SPECIALIST ACCREDITED</h2>
+        <p class="text-slate-300 text-xs md:text-sm mb-5">
+          Congratulations! You piloted through every decontamination & sterilisation gate at Hospital Tengku Permaisuri Norashikin (HTPN).
+        </p>
+
+        <div class="bg-htpn-card border-2 border-htpn-teal rounded-2xl p-4 mb-5 text-left flex items-center space-x-4">
+          <div class="w-14 h-14 rounded-xl bg-htpn-surface border border-htpn-teal flex items-center justify-center text-htpn-teal text-2xl">
+            <i class="fa-solid fa-shield-virus"></i>
+          </div>
+          <div>
+            <div class="text-[9px] font-arcade text-htpn-teal font-bold">HTPN OFFICIAL BADGE AWARDED</div>
+            <h4 class="font-black font-arcade text-white text-sm">REPROCESSING SPECIALIST — DISINFECTION & STERILISATION</h4>
+            <div id="badge-date" class="text-[10px] font-mono text-cyan-300 mt-1"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 font-arcade text-center mb-6">
+          <div class="bg-slate-950 p-3 rounded-xl border border-htpn-border">
+            <span class="text-[9px] text-slate-400 font-tech block">FINAL SCORE</span>
+            <span id="final-score" class="text-lg font-bold text-htpn-cyan">0</span>
+          </div>
+          <div class="bg-slate-950 p-3 rounded-xl border border-htpn-border">
+            <span class="text-[9px] text-slate-400 font-tech block">FIRST PASSES</span>
+            <span id="final-first-attempts" class="text-lg font-bold text-htpn-teal">0 / 15</span>
+          </div>
+          <div class="bg-slate-950 p-3 rounded-xl border border-htpn-border">
+            <span class="text-[9px] text-slate-400 font-tech block">STERI-ORBS</span>
+            <span id="final-zaps" class="text-lg font-bold text-rose-400">0</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="replayMission()" class="px-5 py-3 bg-htpn-card hover:bg-htpn-border text-slate-200 border border-htpn-border rounded-xl font-arcade text-xs">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Fly Again
+          </button>
+          <a href="https://potraltraining.vercel.app/" class="px-7 py-3 bg-gradient-to-r from-htpn-teal to-htpn-cyan text-slate-950 font-black font-arcade text-xs rounded-xl shadow-lg">
+            Return to HTPN Training Hub
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ADMIN QUESTION BANK MODAL -->
+  <div id="modal-admin" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-3 md:p-6">
+    <div class="bg-htpn-surface border border-htpn-border w-full max-w-4xl max-h-[90vh] rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-htpn-border flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-database text-htpn-teal"></i>
+          <h3 class="font-bold font-arcade text-white text-sm">HTPN Reprocessing Question Bank</h3>
+        </div>
+        <button onclick="toggleAdminModal(false)" class="text-slate-400 hover:text-white px-2 py-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-3 bg-htpn-card/70 border-b border-htpn-border flex flex-wrap items-center justify-between gap-2 text-xs font-tech">
+        <div class="flex items-center space-x-2">
+          <button onclick="exportJSON()" class="px-3 py-1.5 bg-htpn-border hover:bg-htpn-teal hover:text-black text-slate-200 rounded-lg transition">
+            <i class="fa-solid fa-download mr-1"></i> Export JSON
+          </button>
+          <label class="px-3 py-1.5 bg-htpn-border hover:bg-htpn-cyan hover:text-black text-slate-200 rounded-lg transition cursor-pointer">
+            <i class="fa-solid fa-upload mr-1"></i> Import JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+          </label>
+          <button onclick="restoreDefaults()" class="px-3 py-1.5 bg-rose-950/70 text-rose-300 border border-rose-800 rounded-lg">
+            Restore Defaults
+          </button>
+        </div>
+        <span class="text-slate-400">Active Gates: <strong id="admin-count" class="text-htpn-teal">15</strong></span>
+      </div>
+
+      <div id="admin-questions-list" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs"></div>
+
+      <div class="p-3 border-t border-htpn-border bg-htpn-card/60 flex justify-end">
+        <button onclick="toggleAdminModal(false)" class="px-5 py-2 bg-htpn-teal text-slate-950 font-bold font-arcade rounded-lg text-xs">
+          Close Editor
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15 CLINICAL SECTORS DATA -->
+  <script>
+    const INITIAL_SECTORS = [
+      {
+        id: "q1",
+        levelId: 1,
+        title: "Sort It! — Spaulding Classification",
+        questionType: "classification",
+        learningObjective: "Classify clinical assets into Spaulding categories to determine required reprocessing intensity.",
+        questionText: "Assign each real clinical device into its valid Spaulding infection risk category.",
+        assetName: "Acoustic Stethoscope, Bronchoscope & Scalpel",
+        imageUrl: "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN IPC Reprocessing Guidelines - Slide 4 (Spaulding Classification)",
+        difficulty: "Basic",
+        points: 100,
+        active: true,
+        order: 1,
+        hint: "Stethoscopes touch intact skin only; Bronchoscopes touch mucous membranes; Scalpels enter vascular beds.",
+        activityItems: [
+          { id: "i1", name: "Acoustic Stethoscope", note: "Contacts intact patient skin only", correctCategory: "non-critical" },
+          { id: "i2", name: "Flexible Bronchoscope", note: "Enters respiratory mucous membranes", correctCategory: "semi-critical" },
+          { id: "i3", name: "Surgical Scalpel & Forceps", note: "Enters sterile tissue & vascular system", correctCategory: "critical" }
+        ],
+        categories: [
+          { id: "non-critical", label: "Non-Critical (Low Risk)" },
+          { id: "semi-critical", label: "Semi-Critical (Moderate Risk)" },
+          { id: "critical", label: "Critical (High Risk)" }
+        ],
+        explanation: "Non-critical items (stethoscope) contact intact skin only. Semi-critical (bronchoscope) touches intact mucous membranes (requires HLD). Critical items (scalpel) breach sterile tissue or blood vessels and must be sterilised."
+      },
+      {
+        id: "q2",
+        levelId: 2,
+        title: "Reprocessing Race — Decontamination Sequence",
+        questionType: "sequence",
+        learningObjective: "Arrange the decontamination sequence in the dedicated reprocessing area in chronological order.",
+        questionText: "Arrange the fundamental decontamination stages carried out in the Reprocessing Area in the required order. (Remember: no cleaning is performed at bedside).",
+        assetName: "CSSD Multi-Bay Decontamination Wash Sinks",
+        imageUrl: "https://images.unsplash.com/photo-1584634731339-252c581abfc5?auto=format&fit=crop&w=900&q=85",
+        showSoakTimer: true,
+        sourceReference: "HTPN Decontamination Protocol - Slide 8",
+        difficulty: "Basic",
+        points: 100,
+        active: true,
+        order: 2,
+        hint: "In the decontamination area: items are soaked, thoroughly cleaned, rinsed, and dried with lint-free cloth.",
+        sequenceItems: [
+          { id: "s1", label: "1. Soaking / Immersion in enzymatic solution (Reprocessing Area)", correctRank: 1 },
+          { id: "s2", label: "2. Thorough Cleaning & Manual Brushing (Reprocessing Sinks)", correctRank: 2 },
+          { id: "s3", label: "3. Rinsing with treated clean water", correctRank: 3 },
+          { id: "s4", label: "4. Drying with lint-free cloth", correctRank: 4 }
+        ],
+        explanation: "The mandatory decontamination sequence in the Reprocessing Area is: Soaking → Cleaning → Rinsing → Drying. No cleaning is performed at the bedside."
+      },
+      {
+        id: "q3",
+        levelId: 3,
+        title: "Match the Disinfectant",
+        questionType: "matching",
+        learningObjective: "Match disinfectants to validated clinical applications per HTPN policy.",
+        questionText: "Match each chemical disinfectant bottle to its approved clinical application.",
+        assetName: "Chemical Disinfectant Solutions & Reagents",
+        imageUrl: "https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Disinfection Guidelines - Table 3",
+        difficulty: "Intermediate",
+        points: 100,
+        active: true,
+        order: 3,
+        hint: "Alcohol is for quick surface evaporation; Hypochlorite treats blood bio-spills; Glutaraldehyde is an immersion liquid.",
+        matchPairs: [
+          { id: "m1", chemical: "70% Isopropyl Alcohol", application: "Clean non-critical surface & stethoscope disinfection" },
+          { id: "m2", chemical: "Sodium Hypochlorite (Bleach)", application: "Blood spill containment & environmental disinfection" },
+          { id: "m3", chemical: "2% Glutaraldehyde / OPA", application: "High-Level Disinfection of compatible immersion endoscopes" }
+        ],
+        explanation: "70% alcohol is effective for smooth non-critical surfaces. Sodium hypochlorite is standard for blood/body fluid spills. 2% Glutaraldehyde/OPA serves as High-Level Disinfectant (HLD) for compatible semi-critical endoscopes."
+      },
+      {
+        id: "q4",
+        levelId: 4,
+        title: "Choose the Method — Heat vs Moisture",
+        questionType: "mcq",
+        learningObjective: "Select validated sterilisation methods based on device thermal tolerance.",
+        questionText: "What is the primary, gold-standard method for sterilising heat-resistant surgical instruments?",
+        assetName: "Hospital Steam Sterilizer (Autoclave)",
+        imageUrl: "https://images.unsplash.com/photo-1581093588401-fbb62a02f120?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Sterilisation Standard - Slide 12",
+        difficulty: "Basic",
+        points: 100,
+        active: true,
+        order: 4,
+        hint: "High-pressure saturated steam is non-toxic, rapid, and universally validated for steel instruments.",
+        options: [
+          { id: "a", label: "Immersion in 70% alcohol for 15 minutes" },
+          { id: "b", label: "Steam under pressure (Autoclaving) where compatible and validated", isCorrect: true },
+          { id: "c", label: "Low-temperature dry dusting" },
+          { id: "d", label: "Ultraviolet light box disinfection" }
+        ],
+        explanation: "Steam under pressure (autoclaving) is the primary validated sterilisation method for all heat- and moisture-resistant critical instruments."
+      },
+      {
+        id: "q5",
+        levelId: 5,
+        title: "Time Attack — High-Level Disinfection Timer",
+        questionType: "mcq",
+        learningObjective: "Recall the benchmark HLD contact time from the training slides while noting IFU variance.",
+        questionText: "According to the HTPN training slides, what is the stated benchmark immersion contact time for High-Level Disinfection (HLD)?",
+        assetName: "Chemical Immersion Soaking Basin & Timer",
+        imageUrl: "https://images.unsplash.com/photo-1583912267670-6575ad3736df?auto=format&fit=crop&w=900&q=85",
+        showSoakTimer: true,
+        sourceReference: "HTPN HLD Policy - Slide 15",
+        difficulty: "Intermediate",
+        points: 100,
+        active: true,
+        order: 5,
+        hint: "Effective mycobactericidal chemical immersion requires at least 20 minutes.",
+        options: [
+          { id: "a", label: "At least 20 minutes (subject to product IFU & local policy)", isCorrect: true },
+          { id: "b", label: "Exactly 3 minutes" },
+          { id: "c", label: "5 minutes" },
+          { id: "d", label: "12 hours overnight" }
+        ],
+        explanation: "The training slides state at least 20 minutes. Actual contact time depends on the specific chemical agent, device manufacturer IFU, and local HTPN policy."
+      },
+      {
+        id: "q6",
+        levelId: 6,
+        title: "Kill the Germs — Disinfection vs Sterilisation",
+        questionType: "mcq",
+        learningObjective: "Distinguish microbiological kill capabilities between disinfection and sterilisation.",
+        questionText: "Which statement accurately describes the biological kill threshold distinguishing disinfection from sterilisation?",
+        assetName: "Microbiological Pathogen & Spore Culture",
+        imageUrl: "https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "Microbiology in IPC - HTPN Module 1",
+        difficulty: "Intermediate",
+        points: 100,
+        active: true,
+        order: 6,
+        hint: "Bacterial spores represent the highest resistance echelon in medical microbiology.",
+        options: [
+          { id: "a", label: "Disinfection destroys all vegetative microorganisms but does NOT reliably destroy bacterial endospores or prions; Sterilisation destroys all forms of microbial life including spores.", isCorrect: true },
+          { id: "b", label: "Disinfection and sterilisation are biologically identical terms." },
+          { id: "c", label: "Disinfection destroys prions, whereas sterilisation does not." },
+          { id: "d", label: "Sterilisation only reduces microbial bioburden by 50%." }
+        ],
+        explanation: "Disinfection does not eliminate bacterial endospores or prions. Sterilisation is the complete destruction of all forms of microbial life, including spores and prions."
+      },
+      {
+        id: "q7",
+        levelId: 7,
+        title: "Spot the Error — Hazard Hunter",
+        questionType: "spot_error",
+        learningObjective: "Identify unsafe decontamination and soaking practices in the CSSD.",
+        questionText: "Identify the critical UNSAFE practice in this decontamination log.",
+        assetName: "Stainless Steel Surgical Instrument Tray",
+        imageUrl: "https://images.unsplash.com/photo-1551190822-a9333d879b1f?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN CSSD Errors & Safety Guidelines",
+        difficulty: "Intermediate",
+        points: 100,
+        active: true,
+        order: 7,
+        hint: "Soaking surgical steel in corrosive solutions overnight damages equipment and facilitates biofilms.",
+        options: [
+          { id: "a", label: "Instruments were securely transported in a closed container to the decontamination room for processing." },
+          { id: "b", label: "Delicate surgical instruments were left soaking overnight in corrosive saline/disinfectant solution.", isCorrect: true },
+          { id: "c", label: "Personnel wore protective face shields and heavy-duty nitrile gloves in the decontamination room." },
+          { id: "d", label: "Lumen instruments were inspected with a lighted magnifying loupe at the inspection table." }
+        ],
+        explanation: "Prolonged or overnight soaking promotes pitting, corrosion, and biofilm accumulation on stainless steel. Devices must be cleaned promptly in the decontamination area."
+      },
+      {
+        id: "q8",
+        levelId: 8,
+        title: "PPE Up! — Reprocessing Defense",
+        questionType: "ppe_selection",
+        learningObjective: "Select appropriate PPE for manual decontamination rooms per risk assessment.",
+        questionText: "Select the required complete PPE ensemble for manual endoscope scrubbing and chemical immersion in the Decontamination Area.",
+        assetName: "Full Personal Protective Equipment (Face Shield, Gown & Gloves)",
+        imageUrl: "https://images.unsplash.com/photo-1584634731339-252c581abfc5?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN PPE Standard Operating Procedure - Decontamination",
+        difficulty: "Basic",
+        points: 100,
+        active: true,
+        order: 8,
+        hint: "Staff must guard against both fluid biohazard splashing and chemical inhalation.",
+        options: [
+          { id: "a", label: "Standard examination gloves and paper surgical mask only" },
+          { id: "b", label: "Heavy-duty fluid-resistant gloves, fluid-resistant gown/apron, full face shield/eye protection, and respiratory protection per risk assessment", isCorrect: true },
+          { id: "c", label: "Sterile surgical gloves and cotton scrub shirt" },
+          { id: "d", label: "N95 respirator only without eye or hand protection" }
+        ],
+        explanation: "Manual decontamination poses high splashing and chemical vapor exposure risks. Personnel must wear heavy-duty chemical-resistant gloves, fluid-impermeable gown/apron, full eye/face protection, and appropriate respiratory protection."
+      },
+      {
+        id: "q9",
+        levelId: 9,
+        title: "Critical or Not? — Vascular Access",
+        questionType: "mcq",
+        learningObjective: "Identify critical medical devices entering sterile tissue or vascular beds.",
+        questionText: "An intravascular cardiac guidewire enters the patient's bloodstream. How is it classified and how must it be reprocessed?",
+        assetName: "Vascular Access Catheter & Guidewire",
+        imageUrl: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Spaulding Risk Decision Tree",
+        difficulty: "Basic",
+        points: 100,
+        active: true,
+        order: 9,
+        hint: "Blood vessels are sterile body compartments.",
+        options: [
+          { id: "a", label: "Critical; requires validated sterilisation before use", isCorrect: true },
+          { id: "b", label: "Semi-critical; requires 20-minute chemical HLD" },
+          { id: "c", label: "Non-critical; wipe with 70% alcohol" },
+          { id: "d", label: "Non-critical; rinse with sterile water only" }
+        ],
+        explanation: "Any device entering sterile tissue or the vascular system is Critical and must be sterilised using a validated, compatible method."
+      },
+      {
+        id: "q10",
+        levelId: 10,
+        title: "What Comes Next? — Full Reprocessing Pipeline",
+        questionType: "sequence",
+        learningObjective: "Sequence the complete end-to-end reprocessing workflow in the CSSD.",
+        questionText: "Arrange the full instrument reprocessing cycle in the CSSD in exact order (no cleaning at bedside).",
+        assetName: "CSSD Inspection & Sterile Packaging Station",
+        imageUrl: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Reprocessing Flowchart - Slide 20",
+        difficulty: "Intermediate",
+        points: 100,
+        active: true,
+        order: 10,
+        hint: "Instruments must be completely clean and dry before packaging and sterilisation.",
+        sequenceItems: [
+          { id: "f1", label: "1. Safe transport to Reprocessing Area & enzymatic soaking", correctRank: 1 },
+          { id: "f2", label: "2. Manual/ultrasonic cleaning & thorough rinsing", correctRank: 2 },
+          { id: "f3", label: "3. Complete drying with lint-free cloth / medical air", correctRank: 3 },
+          { id: "f4", label: "4. Inspection, packaging & validated sterilisation", correctRank: 4 }
+        ],
+        explanation: "Instruments must be soaked, cleaned, rinsed, and completely dried before packaging and sterilisation. Moisture inside packs compromises sterility."
+      },
+      {
+        id: "q11",
+        levelId: 11,
+        title: "Monitoring Master — Sterilisation QA Triad",
+        questionType: "matching",
+        learningObjective: "Distinguish physical, chemical, and biological sterilisation monitoring methods.",
+        questionText: "Match each sterilisation quality assurance monitor to what it verifies.",
+        assetName: "Biological Spore Vials & Chemical Indicators",
+        imageUrl: "https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Steriliser QA & Verification Standard",
+        difficulty: "Advanced",
+        points: 100,
+        active: true,
+        order: 11,
+        hint: "Biological indicators test actual spore death; physical indicators read machine gauges.",
+        matchPairs: [
+          { id: "qa1", chemical: "Physical Monitoring", application: "Verifies cycle Time, Temperature, and Pressure on steriliser charts" },
+          { id: "qa2", chemical: "Chemical Indicators", application: "Color-change reaction to specified physical parameters on/inside packs" },
+          { id: "qa3", chemical: "Biological Indicators (Spores)", application: "Direct biological challenge testing destruction of resistant bacterial spores" }
+        ],
+        explanation: "All three monitoring modalities (Physical, Chemical, and Biological) work together; no single indicator replaces the others."
+      },
+      {
+        id: "q12",
+        levelId: 12,
+        title: "Heat or No Heat? — Heat-Sensitive Optics",
+        questionType: "mcq",
+        learningObjective: "Select validated low-temperature sterilisation for heat-sensitive critical devices.",
+        questionText: "A delicate heat-sensitive endoscopic camera head cannot withstand steam above 60°C. Which validated method should be used?",
+        assetName: "Heat-Sensitive Laparoscopic Camera & Optics",
+        imageUrl: "https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Equipment Compatibility Matrix - Section 4",
+        difficulty: "Intermediate",
+        points: 100,
+        active: true,
+        order: 12,
+        hint: "Choose a low-temperature hydrogen peroxide plasma/vapour steriliser.",
+        options: [
+          { id: "a", label: "Steam under pressure at 134°C" },
+          { id: "b", label: "Validated low-temperature Hydrogen Peroxide Gas Plasma / Vapour sterilisation per manufacturer IFU", isCorrect: true },
+          { id: "c", label: "Hot air oven at 170°C" },
+          { id: "d", label: "Boiling water immersion" }
+        ],
+        explanation: "Heat-sensitive equipment requires validated low-temperature sterilisation (such as Hydrogen Peroxide Gas Plasma/Vapour) strictly following manufacturer compatibility instructions."
+      },
+      {
+        id: "q13",
+        levelId: 13,
+        title: "Storage Master — Sterile Store Clearances",
+        questionType: "classification",
+        learningObjective: "Apply HTPN sterile store room clearance and environmental parameters.",
+        questionText: "Match each sterile storage room parameter from the HTPN training material to its required minimum limit.",
+        assetName: "CSSD Sterile Storage Room Shelving",
+        imageUrl: "https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN Sterile Store Room Guidelines - Slide 28",
+        difficulty: "Advanced",
+        points: 100,
+        active: true,
+        order: 13,
+        hint: "25 cm off floor, 44 cm from ceiling, 5 cm from wall, temp 22–24°C.",
+        activityItems: [
+          { id: "st1", name: "Minimum Clearance From Floor", note: "Prevents floor-cleaning splash contamination", correctCategory: "25cm" },
+          { id: "st2", name: "Minimum Clearance From Ceiling", note: "Ensures sprinkler & airflow clearance", correctCategory: "44cm" },
+          { id: "st3", name: "Minimum Clearance From Wall", note: "Prevents condensation & moisture transfer", correctCategory: "5cm" },
+          { id: "st4", name: "Controlled Room Temperature", note: "Paired with 50–60% relative humidity & FIFO", correctCategory: "22-24c" }
+        ],
+        categories: [
+          { id: "25cm", label: "≥ 25 cm" },
+          { id: "44cm", label: "≥ 44 cm" },
+          { id: "5cm", label: "≥ 5 cm" },
+          { id: "22-24c", label: "22–24°C" }
+        ],
+        explanation: "Training material standards: ≥25 cm from floor, ≥44 cm from ceiling, ≥5 cm from wall, Temp 22–24°C, RH 50–60%, avoiding sunlight/moisture, using FIFO and event-related shelf life."
+      },
+      {
+        id: "q14",
+        levelId: 14,
+        title: "Emergency Decision — Dropped Implant",
+        questionType: "mcq",
+        learningObjective: "Enforce the rule prohibiting flash sterilisation of implantable devices.",
+        questionText: "During an urgent orthopaedic procedure, a sterile metal bone plate implant is accidentally dropped. What is the mandatory HTPN rule?",
+        assetName: "Orthopaedic Surgical Implant Plate & Screws",
+        imageUrl: "https://images.unsplash.com/photo-1530497610245-94d3c16cda28?auto=format&fit=crop&w=900&q=85",
+        sourceReference: "HTPN IUSS / Flash Sterilisation Policy",
+        difficulty: "Advanced",
+        points: 100,
+        active: true,
+        order: 14,
+        hint: "Implants remain permanently inside sterile body tissues—flash sterilisation is prohibited.",
+        options: [
+          { id: "a", label: "Run a quick 3-minute flash sterilisation cycle immediately" },
+          { id: "b", label: "Implants MUST NOT undergo flash sterilisation even in an emergency; use an alternative sterile implant or full validated cycle with Biological Indicator", isCorrect: true },
+          { id: "c", label: "Wipe with 70% alcohol and hand back to the surgeon" },
+          { id: "d", label: "Rinse in sterile saline and reuse" }
+        ],
+        explanation: "Implants must NEVER undergo flash sterilisation even in an emergency. Full validated sterilisation and biological indicator verification are mandatory per current policy."
+      },
+      {
+        id: "q15",
+        levelId: 15,
+        title: "FINAL BOSS — Flexible Bronchoscope Reprocessing",
+        questionType: "final_scenario",
+        learningObjective: "Execute the complete end-to-end reprocessing pathway for a semi-critical bronchoscope.",
+        questionText: "A flexible bronchoscope (Semi-Critical device) has been used on a patient. Sequence the validated reprocessing protocol in the Reprocessing Area.",
+        assetName: "Flexible Video Bronchoscope System",
+        imageUrl: "https://images.unsplash.com/photo-1579684453423-f84349ef60b0?auto=format&fit=crop&w=900&q=85",
+        showSoakTimer: true,
+        sourceReference: "HTPN Flexible Endoscope Reprocessing SOP",
+        difficulty: "Advanced",
+        points: 150,
+        active: true,
+        order: 15,
+        hint: "No cleaning at bedside! Transport safely → Leak test & thorough cleaning first → HLD immersion (≥20 min per policy/IFU) → Rinse, dry & vertical cabinet storage.",
+        sequenceItems: [
+          { id: "fb1", label: "1. Safe transport to Reprocessing Area, leak testing & thorough channel cleaning first", correctRank: 1 },
+          { id: "fb2", label: "2. Rinsing detergent & drying prior to chemical immersion", correctRank: 2 },
+          { id: "fb3", label: "3. High-Level Disinfection (HLD) immersion (≥20 min per training slide / product IFU & policy)", correctRank: 3 },
+          { id: "fb4", label: "4. Final sterile/filtered water rinse, channel drying & vertical storage", correctRank: 4 }
+        ],
+        explanation: "A flexible bronchoscope is a Semi-Critical device: cleaning MUST occur first in the reprocessing area (never at bedside), followed by validated HLD contact time (20 min benchmark per training slides; follow product IFU & local policy), rinsing, thorough drying, and proper vertical storage."
+      }
+    ];
+
+    let sectorBank = [];
+    let currentSectorIdx = 0;
+    let score = 0;
+    let completedLevels = new Set();
+    let firstAttemptSuccesses = 0;
+    let currentAttempt = 1;
+    let hintUsed = false;
+    let badgeEarned = false;
+    let badgeDate = null;
+    let orbsCollected = 0;
+    let currentSelection = {};
+    let soakInterval = null;
+    let soakSeconds = 1200;
+    let soakSpeed = 1;
+  </script>
+
+  <!-- FLAPPY DRONE ENGINE & 3D CHARACTER SHOWCASE -->
+  <script>
+    function getCharacterPortraitSVG(charKey, mood = 'neutral') {
+      const badgeOverlay = mood === 'success'
+        ? `<circle cx="78" cy="78" r="16" fill="#10b981" stroke="#fff" stroke-width="2.5"/><path d="M71 78 l5 5 l10 -10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+        : mood === 'alert'
+        ? `<circle cx="78" cy="78" r="16" fill="#ef4444" stroke="#fff" stroke-width="2.5"/><text x="78" y="84" text-anchor="middle" fill="#fff" font-family="Orbitron" font-weight="900" font-size="18">!</text>`
+        : mood === 'hint'
+        ? `<circle cx="78" cy="78" r="16" fill="#0284c7" stroke="#fff" stroke-width="2.5"/><text x="78" y="84" text-anchor="middle" fill="#fff" font-family="Orbitron" font-weight="900" font-size="17">?</text>`
+        : '';
+
+      if (charKey === 'nurse') {
+        return `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <defs><linearGradient id="bgN" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+          <rect width="100" height="100" fill="url(#bgN)"/>
+          <path d="M18 100 C18 72, 82 72, 82 100 Z" fill="#172554" stroke="#38bdf8" stroke-width="1.5"/>
+          <path d="M40 73 L50 86 L60 73" fill="#ffdbac"/>
+          <path d="M41 73 L50 93 L59 73" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+          <rect x="46" y="90" width="8" height="10" rx="1" fill="#e2e8f0"/>
+          <text x="64" y="88" fill="#93c5fd" font-family="sans-serif" font-weight="bold" font-size="7">IPC</text>
+          <circle cx="50" cy="24" r="11" fill="#1e1b18"/>
+          <path d="M31 44 C31 24, 69 24, 69 44 C69 58, 31 58, 31 44 Z" fill="#1e1b18"/>
+          <ellipse cx="50" cy="48" rx="15" ry="18" fill="#ffdbac"/>
+          <path d="M35 42 Q50 28 65 42 Q58 34 50 37 Q42 34 35 42 Z" fill="#1e1b18"/>
+          <circle cx="44" cy="47" r="2" fill="#1e1b18"/><circle cx="56" cy="47" r="2" fill="#1e1b18"/>
+          <path d="M45 55 Q50 60 55 55" stroke="#b91c1c" stroke-width="2" fill="none" stroke-linecap="round"/>
+          ${badgeOverlay}
+        </svg>`;
+      }
+      if (charKey === 'doctor') {
+        return `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <defs><linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0369a1"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+          <rect width="100" height="100" fill="url(#bgD)"/>
+          <path d="M16 100 C16 70, 84 70, 84 100 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <path d="M41 71 L50 96 L59 71 Z" fill="#38bdf8"/>
+          <path d="M37 72 C35 88, 65 88, 63 72" fill="none" stroke="#1e293b" stroke-width="3"/>
+          <circle cx="63" cy="85" r="4" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/>
+          <ellipse cx="50" cy="47" rx="15" ry="18" fill="#ffdbac"/>
+          <path d="M34 42 C33 23, 67 23, 66 42 C62 32, 38 32, 34 42 Z" fill="#18181b"/>
+          <rect x="38" y="43" width="10" height="7" rx="2" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+          <rect x="52" y="43" width="10" height="7" rx="2" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+          <line x1="48" y1="46" x2="52" y2="46" stroke="#1e293b" stroke-width="1.8"/>
+          <circle cx="43" cy="46.5" r="1.7" fill="#18181b"/><circle cx="57" cy="46.5" r="1.7" fill="#18181b"/>
+          <path d="M45 56 Q50 60 55 56" stroke="#991b1b" stroke-width="2" fill="none" stroke-linecap="round"/>
+          ${badgeOverlay}
+        </svg>`;
+      }
+      if (charKey === 'tech') {
+        return `<svg viewBox="0 0 100 100" class="w-full h-full">
+          <defs><linearGradient id="bgT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+          <rect width="100" height="100" fill="url(#bgT)"/>
+          <path d="M16 100 C16 70, 84 70, 84 100 Z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5"/>
+          <path d="M35 72 L50 84 L65 72" fill="none" stroke="#0369a1" stroke-width="2"/>
+          <ellipse cx="50" cy="48" rx="15" ry="17" fill="#ffdbac"/>
+          <path d="M32 42 C28 20, 72 20, 68 42 C60 35, 40 35, 32 42 Z" fill="#7dd3fc" stroke="#e0f2fe" stroke-width="1.5"/>
+          <circle cx="44" cy="47" r="2" fill="#1e1b18"/><circle cx="56" cy="47" r="2" fill="#1e1b18"/>
+          <path d="M45 55 Q50 59 55 55" stroke="#b91c1c" stroke-width="2" fill="none" stroke-linecap="round"/>
+          ${badgeOverlay}
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 100 100" class="w-full h-full">
+        <defs><linearGradient id="bgO" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+        <rect width="100" height="100" fill="url(#bgO)"/>
+        <path d="M16 100 C16 70, 84 70, 84 100 Z" fill="#93c5fd"/>
+        <path d="M24 100 L28 71 L43 71 L43 100 Z M57 100 L57 71 L72 71 L76 100 Z" fill="#1e293b"/>
+        <text x="65" y="86" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-weight="bold" font-size="6.5">IPC</text>
+        <ellipse cx="50" cy="47" rx="15" ry="18" fill="#f5cba7"/>
+        <path d="M34 42 C34 22, 66 22, 66 42 C60 31, 40 31, 34 42 Z" fill="#18181b"/>
+        <circle cx="44" cy="46" r="2" fill="#18181b"/><circle cx="56" cy="46" r="2" fill="#18181b"/>
+        <path d="M46 56 L54 56" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round"/>
+        ${badgeOverlay}
+      </svg>`;
+    }
+
+    function getLevelIllustrationSVG(levelId) {
+      switch (levelId) {
+        case 1:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#dbeafe"/>
+            <rect x="0" y="155" width="320" height="45" fill="#94a3b8"/>
+            <rect x="25" y="25" width="80" height="120" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            <rect x="25" y="18" width="80" height="20" rx="5" fill="#dc2626"/>
+            <text x="65" y="31" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="10">Critical</text>
+            <path d="M65 52 L69 95 L61 95 Z M63 95 L67 95 L67 128 L63 128 Z" fill="#475569"/>
+            <rect x="120" y="25" width="80" height="120" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            <rect x="120" y="18" width="80" height="20" rx="5" fill="#ea580c"/>
+            <text x="160" y="31" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="10">Semi-Critical</text>
+            <path d="M155 50 C155 85, 168 95, 160 130" stroke="#1e293b" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <rect x="215" y="25" width="80" height="120" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            <rect x="215" y="18" width="80" height="20" rx="5" fill="#16a34a"/>
+            <text x="255" y="31" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold" font-size="10">Non-Critical</text>
+            <path d="M242 55 C242 85, 268 85, 268 55" stroke="#1e293b" stroke-width="3.5" fill="none"/>
+            <path d="M255 78 L255 112" stroke="#1e293b" stroke-width="3.5"/>
+            <circle cx="255" cy="118" r="9" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+          </svg>`;
+        case 2:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#e0f2fe"/>
+            <g font-family="sans-serif" font-weight="bold" font-size="9" text-anchor="middle">
+              <circle cx="48" cy="36" r="18" fill="#0284c7"/><text x="48" y="40" fill="#fff">💧</text><text x="48" y="66" fill="#0f172a">Soaking</text>
+              <path d="M72 36 L86 36" stroke="#0284c7" stroke-width="3"/>
+              <circle cx="116" cy="36" r="18" fill="#16a34a"/><text x="116" y="40" fill="#fff">🧼</text><text x="116" y="66" fill="#0f172a">Cleaning</text>
+              <path d="M140 36 L154 36" stroke="#16a34a" stroke-width="3"/>
+              <circle cx="188" cy="36" r="18" fill="#0ea5e9"/><text x="188" y="40" fill="#fff">🚿</text><text x="188" y="66" fill="#0f172a">Rinsing</text>
+              <path d="M212 36 L226 36" stroke="#0ea5e9" stroke-width="3"/>
+              <circle cx="262" cy="36" r="18" fill="#f97316"/><text x="262" y="40" fill="#fff">♨️</text><text x="262" y="66" fill="#0f172a">Drying</text>
+            </g>
+            <rect x="20" y="95" width="280" height="80" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+            <rect x="35" y="105" width="115" height="45" rx="4" fill="#38bdf8" stroke="#475569" stroke-width="2"/>
+            <rect x="170" y="105" width="115" height="45" rx="4" fill="#7dd3fc" stroke="#475569" stroke-width="2"/>
+          </svg>`;
+        case 3:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#e2e8f0"/>
+            <rect x="0" y="165" width="320" height="35" fill="#94a3b8"/>
+            <rect x="42" y="35" width="24" height="16" rx="3" fill="#1d4ed8"/>
+            <rect x="26" y="51" width="56" height="114" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="31" y="75" width="46" height="58" rx="4" fill="#dbeafe"/>
+            <text x="54" y="98" text-anchor="middle" fill="#1e3a8a" font-family="sans-serif" font-weight="bold" font-size="11">70%</text>
+            <text x="54" y="113" text-anchor="middle" fill="#1e3a8a" font-family="sans-serif" font-weight="bold" font-size="10">Alcohol</text>
+            <rect x="148" y="35" width="24" height="16" rx="3" fill="#0f172a"/>
+            <rect x="132" y="51" width="56" height="114" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="137" y="75" width="46" height="58" rx="4" fill="#fef3c7"/>
+            <text x="160" y="96" text-anchor="middle" fill="#78350f" font-family="sans-serif" font-weight="bold" font-size="9.5">Sodium</text>
+            <text x="160" y="110" text-anchor="middle" fill="#78350f" font-family="sans-serif" font-weight="bold" font-size="8.5">Hypochlorite</text>
+            <rect x="254" y="35" width="24" height="16" rx="3" fill="#0369a1"/>
+            <rect x="238" y="51" width="56" height="114" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="243" y="75" width="46" height="58" rx="4" fill="#ccfbf1"/>
+            <text x="266" y="95" text-anchor="middle" fill="#115e59" font-family="sans-serif" font-weight="bold" font-size="10">2%</text>
+            <text x="266" y="108" text-anchor="middle" fill="#115e59" font-family="sans-serif" font-weight="bold" font-size="7.5">Glutaraldehyde</text>
+            <text x="266" y="120" text-anchor="middle" fill="#115e59" font-family="sans-serif" font-weight="bold" font-size="8.5">/ OPA</text>
+          </svg>`;
+        case 4:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#dbeafe"/>
+            <rect x="30" y="30" width="115" height="135" rx="12" fill="#cbd5e1" stroke="#475569" stroke-width="3"/>
+            <circle cx="87" cy="98" r="38" fill="#64748b" stroke="#1e293b" stroke-width="4"/>
+            <circle cx="87" cy="98" r="24" fill="#94a3b8"/>
+            <text x="87" y="182" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Steam Autoclave</text>
+            <rect x="175" y="30" width="115" height="135" rx="12" fill="#f8fafc" stroke="#0284c7" stroke-width="3"/>
+            <rect x="192" y="52" width="80" height="75" rx="6" fill="#0284c7"/>
+            <rect x="200" y="60" width="64" height="58" rx="4" fill="#38bdf8"/>
+            <text x="232" y="182" text-anchor="middle" fill="#0369a1" font-family="sans-serif" font-weight="bold" font-size="10">Low-Temp Plasma</text>
+          </svg>`;
+        case 5:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#e0f2fe"/>
+            <rect x="146" y="12" width="28" height="16" rx="4" fill="#475569"/>
+            <circle cx="160" cy="105" r="76" fill="#94a3b8" stroke="#334155" stroke-width="5"/>
+            <circle cx="160" cy="105" r="62" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+            <path d="M160 48 A57 57 0 0 1 212 82" fill="none" stroke="#ef4444" stroke-width="8" stroke-linecap="round"/>
+            <text x="160" y="102" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="900" font-size="24">≥ 20</text>
+            <text x="160" y="128" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="20">min</text>
+          </svg>`;
+        case 6:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#dbeafe"/>
+            <circle cx="95" cy="100" r="62" fill="#bae6fd" stroke="#0284c7" stroke-width="4"/>
+            <circle cx="78" cy="85" r="10" fill="#84cc16"/><circle cx="112" cy="92" r="12" fill="#eab308"/>
+            <circle cx="92" cy="122" r="11" fill="#f97316"/><circle cx="115" cy="120" r="8" fill="#65a30d"/>
+            <circle cx="225" cy="100" r="56" fill="#fff" stroke="#dc2626" stroke-width="10"/>
+            <circle cx="225" cy="100" r="24" fill="#84cc16"/>
+            <line x1="185" y1="60" x2="265" y2="140" stroke="#dc2626" stroke-width="10"/>
+          </svg>`;
+        case 7:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#fee2e2"/>
+            <path d="M55 75 L215 75 L200 175 L70 175 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+            <rect x="65" y="78" width="140" height="24" fill="#0284c7"/>
+            <rect x="78" y="55" width="110" height="32" rx="6" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+            <rect x="175" y="18" width="125" height="36" rx="6" fill="#dc2626" stroke="#fff" stroke-width="3" transform="rotate(-6 235 35)"/>
+            <text x="237" y="42" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="900" font-size="18" transform="rotate(-6 235 35)">DANGER</text>
+            <path d="M245 85 L285 125 M285 85 L245 125" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+          </svg>`;
+        case 8:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#e0f2fe"/>
+            <g stroke="#0284c7" stroke-width="3" fill="#fff">
+              <circle cx="95" cy="55" r="32"/><text x="95" y="62" text-anchor="middle" font-size="24" stroke="none">🥽</text>
+              <circle cx="225" cy="55" r="32"/><text x="225" y="62" text-anchor="middle" font-size="24" stroke="none">🥼</text>
+              <circle cx="95" cy="142" r="32"/><text x="95" y="149" text-anchor="middle" font-size="24" stroke="none">🧤</text>
+              <circle cx="225" cy="142" r="32"/><text x="225" y="149" text-anchor="middle" font-size="24" stroke="none">😷</text>
+            </g>
+          </svg>`;
+        case 9:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#f1f5f9"/>
+            <g stroke-linecap="round">
+              <line x1="35" y1="160" x2="105" y2="55" stroke="#64748b" stroke-width="3"/>
+              <rect x="85" y="68" width="16" height="24" rx="3" fill="#ec4899" transform="rotate(34 93 80)"/>
+              <line x1="95" y1="160" x2="165" y2="55" stroke="#64748b" stroke-width="3"/>
+              <rect x="145" y="68" width="16" height="24" rx="3" fill="#3b82f6" transform="rotate(34 153 80)"/>
+              <line x1="155" y1="160" x2="225" y2="55" stroke="#64748b" stroke-width="3"/>
+              <rect x="205" y="68" width="16" height="24" rx="3" fill="#22c55e" transform="rotate(34 213 80)"/>
+              <line x1="215" y1="160" x2="285" y2="55" stroke="#64748b" stroke-width="3"/>
+              <rect x="265" y="68" width="16" height="24" rx="3" fill="#eab308" transform="rotate(34 273 80)"/>
+            </g>
+          </svg>`;
+        case 10:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#dbeafe"/>
+            <circle cx="160" cy="100" r="62" fill="none" stroke="#0284c7" stroke-width="5" stroke-dasharray="14 8"/>
+            <circle cx="160" cy="100" r="24" fill="#16a34a" stroke="#fff" stroke-width="3"/>
+            <path d="M150 100 L157 107 L172 92" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <rect x="135" y="15" width="50" height="32" rx="5" fill="#64748b"/>
+            <rect x="235" y="80" width="52" height="42" rx="6" fill="#475569"/>
+            <rect x="135" y="152" width="50" height="34" rx="6" fill="#0284c7"/>
+            <rect x="33" y="80" width="52" height="42" rx="6" fill="#475569"/>
+          </svg>`;
+        case 11:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#e2e8f0"/>
+            <rect x="18" y="18" width="88" height="122" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <circle cx="62" cy="78" r="32" fill="#fff" stroke="#334155" stroke-width="3"/>
+            <line x1="62" y1="78" x2="80" y2="62" stroke="#dc2626" stroke-width="3"/>
+            <text x="62" y="162" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Physical</text>
+            <text x="62" y="175" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Readouts</text>
+            <rect x="116" y="18" width="88" height="122" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="148" y="32" width="24" height="94" rx="3" fill="#e2e8f0" stroke="#64748b"/>
+            <rect x="152" y="42" width="16" height="16" fill="#ec4899"/>
+            <rect x="152" y="68" width="16" height="16" fill="#eab308"/>
+            <rect x="152" y="94" width="16" height="16" fill="#1e293b"/>
+            <text x="160" y="162" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Chemical</text>
+            <text x="160" y="175" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Class 5/6</text>
+            <rect x="214" y="18" width="88" height="122" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="247" y="34" width="22" height="16" rx="3" fill="#2563eb"/>
+            <rect x="249" y="50" width="18" height="76" rx="6" fill="#93c5fd" stroke="#1d4ed8" stroke-width="2"/>
+            <rect x="251" y="84" width="14" height="38" rx="4" fill="#7c3aed"/>
+            <text x="258" y="162" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Biological</text>
+            <text x="258" y="175" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Spore</text>
+          </svg>`;
+        case 12:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#dbeafe"/>
+            <path d="M55 40 L55 135 C55 165, 130 165, 130 135" stroke="#1e293b" stroke-width="10" fill="none" stroke-linecap="round"/>
+            <rect x="42" y="25" width="26" height="45" rx="6" fill="#334155"/>
+            <rect x="135" y="22" width="160" height="156" rx="12" fill="#f8fafc" stroke="#0284c7" stroke-width="3"/>
+            <rect x="150" y="95" width="130" height="65" rx="8" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+            <text x="215" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Hydrogen Peroxide</text>
+            <text x="215" y="134" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-weight="bold" font-size="10">Gas Plasma</text>
+            <text x="215" y="150" text-anchor="middle" fill="#0369a1" font-family="sans-serif" font-weight="bold" font-size="10">/ Vapour</text>
+          </svg>`;
+        case 13:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#e0f2fe"/>
+            <rect x="20" y="30" width="95" height="145" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+            <rect x="28" y="42" width="36" height="24" rx="4" fill="#38bdf8"/><rect x="70" y="42" width="36" height="24" rx="4" fill="#0284c7"/>
+            <rect x="28" y="82" width="36" height="24" rx="4" fill="#0284c7"/><rect x="70" y="82" width="36" height="24" rx="4" fill="#38bdf8"/>
+            <rect x="28" y="122" width="36" height="24" rx="4" fill="#38bdf8"/><rect x="70" y="122" width="36" height="24" rx="4" fill="#0284c7"/>
+            <g font-family="sans-serif" font-weight="bold" font-size="11">
+              <rect x="130" y="22" width="172" height="32" rx="6" fill="#fff" stroke="#16a34a" stroke-width="2"/>
+              <text x="142" y="42" fill="#0f172a">✅ ≥ 44 cm from ceiling</text>
+              <rect x="130" y="64" width="172" height="32" rx="6" fill="#fff" stroke="#16a34a" stroke-width="2"/>
+              <text x="142" y="84" fill="#0f172a">✅ ≥ 5 cm from wall</text>
+              <rect x="130" y="106" width="172" height="32" rx="6" fill="#fff" stroke="#16a34a" stroke-width="2"/>
+              <text x="142" y="126" fill="#0f172a">✅ ≥ 25 cm from floor</text>
+              <rect x="130" y="148" width="172" height="32" rx="6" fill="#fff" stroke="#16a34a" stroke-width="2"/>
+              <text x="142" y="168" fill="#0f172a">✅ Temp 22–24°C</text>
+            </g>
+          </svg>`;
+        case 14:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#fee2e2"/>
+            <rect x="45" y="18" width="230" height="36" rx="8" fill="#dc2626" stroke="#fff" stroke-width="3"/>
+            <text x="160" y="42" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="900" font-size="16">FLASH STERILISATION</text>
+            <path d="M90 100 C90 65, 130 65, 130 100 Z" fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+            <rect x="84" y="100" width="52" height="12" rx="3" fill="#334155"/>
+            <rect x="155" y="75" width="110" height="100" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="3"/>
+            <circle cx="210" cy="125" r="28" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+          </svg>`;
+        default:
+          return `<svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="200" fill="#1e1b4b"/>
+            <rect x="45" y="25" width="26" height="65" rx="8" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+            <path d="M58 90 C58 155, 145 165, 145 110 C145 65, 185 65, 185 120" stroke="#0f172a" stroke-width="11" fill="none" stroke-linecap="round"/>
+            <path d="M58 90 C58 155, 145 165, 145 110 C145 65, 185 65, 185 120" stroke="#38bdf8" stroke-width="3" fill="none" stroke-dasharray="6 4"/>
+            <circle cx="242" cy="105" r="54" fill="#fca5a5" stroke="#38bdf8" stroke-width="4"/>
+            <circle cx="242" cy="105" r="36" fill="#f87171"/>
+            <circle cx="242" cy="105" r="18" fill="#991b1b"/>
+            <text x="160" y="190" text-anchor="middle" fill="#e879f9" font-family="Orbitron" font-weight="bold" font-size="10">BOSS: FLEXIBLE BRONCHOSCOPE</text>
+          </svg>`;
+      }
+    }
+
+    const HERO_ROSTER = {
+      nurse: {
+        id: 'nurse',
+        name: 'IPC NURSE',
+        role: 'Game Guide',
+        suitColor: '#1e40af',
+        accentColor: '#0df2c9',
+        visorColor: '#38bdf8',
+        icon: 'fa-user-nurse',
+        threeColor: 0x1d4ed8,
+        quoteIntro: '"Ready to guide you! Apply HTPN infection control standards to clear this gate."',
+        quoteSuccess: '"Spot on! Thumbs up — that Germ Monster has been vaporized!"',
+        quoteFail: '"Hold on! Review our IPC standard operating procedure and try again."'
+      },
+      doctor: {
+        id: 'doctor',
+        name: 'IPC DOCTOR',
+        role: 'Clinical Advisor',
+        suitColor: '#f8fafc',
+        accentColor: '#00d4ff',
+        visorColor: '#0284c7',
+        icon: 'fa-user-doctor',
+        threeColor: 0xf1f5f9,
+        quoteIntro: '"From a clinical microbiology perspective, precision here protects patient lives."',
+        quoteSuccess: '"Clinically sound decision! Zero bioburden survival confirmed."',
+        quoteFail: '"Re-evaluate the clinical risk classification and verify your choice."'
+      },
+      tech: {
+        id: 'tech',
+        name: 'STERI TECH',
+        role: 'Process Expert',
+        suitColor: '#0284c7',
+        accentColor: '#34d399',
+        visorColor: '#a7f3d0',
+        icon: 'fa-hands-bubbles',
+        threeColor: 0x0284c7,
+        quoteIntro: '"In the CSSD reprocessing area, strict workflow sequence is everything!"',
+        quoteSuccess: '"Flawless CSSD execution! Ready for the next sterilisation stage."',
+        quoteFail: '"Check the reprocessing steps again—never skip cleaning or drying!"'
+      },
+      officer: {
+        id: 'officer',
+        name: 'SAFETY OFFICER',
+        role: 'Hazard Hunter',
+        suitColor: '#1e293b',
+        accentColor: '#ffb703',
+        visorColor: '#fbbf24',
+        icon: 'fa-shield-halved',
+        threeColor: 0x334155,
+        quoteIntro: '"Scanning for safety breaches, PPE compliance, and storage hazards!"',
+        quoteSuccess: '"Hazard neutralized! Full HTPN safety compliance achieved."',
+        quoteFail: '"Safety alert! Inspect the protocol carefully to eliminate the risk."'
+      }
+    };
+
+    let selectedHeroKey = 'nurse';
+    let hero3DScene, hero3DCamera, hero3DRenderer, hero3DGroup, monster3DGroup;
+
+    function init3DCharacterStage() {
+      const canvas = document.getElementById('hero-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      hero3DScene = new THREE.Scene();
+      const w = canvas.clientWidth || 280;
+      const h = canvas.clientHeight || 190;
+      hero3DCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      hero3DCamera.position.set(0, 0.3, 4.4);
+
+      hero3DRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      hero3DRenderer.setSize(w, h);
+      hero3DRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const amb = new THREE.AmbientLight(0xffffff, 0.85);
+      hero3DScene.add(amb);
+      const dir = new THREE.DirectionalLight(0x0df2c9, 1.3);
+      dir.position.set(3, 5, 4);
+      hero3DScene.add(dir);
+
+      build3DModels();
+
+      function animate3D() {
+        requestAnimationFrame(animate3D);
+        const t = Date.now() * 0.002;
+        if (hero3DGroup) {
+          hero3DGroup.rotation.y = Math.sin(t * 0.8) * 0.45;
+          hero3DGroup.position.y = Math.sin(t * 2) * 0.1;
+        }
+        if (monster3DGroup) {
+          monster3DGroup.rotation.y -= 0.025;
+          monster3DGroup.position.y = Math.cos(t * 2.2) * 0.12;
+        }
+        hero3DRenderer.render(hero3DScene, hero3DCamera);
+      }
+      animate3D();
+    }
+
+    function build3DModels() {
+      if (!hero3DScene) return;
+      if (hero3DGroup) hero3DScene.remove(hero3DGroup);
+      if (monster3DGroup) hero3DScene.remove(monster3DGroup);
+
+      const hero = HERO_ROSTER[selectedHeroKey] || HERO_ROSTER.nurse;
+      hero3DGroup = new THREE.Group();
+      hero3DGroup.position.x = -0.85;
+
+      const bodyGeo = new THREE.CylinderGeometry(0.42, 0.34, 0.95, 20);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: hero.threeColor, roughness: 0.35, metalness: 0.2 });
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.position.y = -0.15;
+      hero3DGroup.add(bodyMesh);
+
+      const headGeo = new THREE.SphereGeometry(0.36, 24, 24);
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xffdbac, roughness: 0.5 });
+      const headMesh = new THREE.Mesh(headGeo, headMat);
+      headMesh.position.y = 0.58;
+      hero3DGroup.add(headMesh);
+
+      const visorGeo = new THREE.TorusGeometry(0.38, 0.05, 12, 32);
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0x0df2c9, emissive: 0x0df2c9, emissiveIntensity: 0.6 });
+      const visorMesh = new THREE.Mesh(visorGeo, visorMat);
+      visorMesh.position.y = 0.62;
+      visorMesh.rotation.x = Math.PI / 2.2;
+      hero3DGroup.add(visorMesh);
+
+      const packGeo = new THREE.BoxGeometry(0.5, 0.6, 0.25);
+      const packMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.2 });
+      const packMesh = new THREE.Mesh(packGeo, packMat);
+      packMesh.position.set(0, -0.1, -0.35);
+      hero3DGroup.add(packMesh);
+
+      hero3DScene.add(hero3DGroup);
+
+      monster3DGroup = new THREE.Group();
+      monster3DGroup.position.x = 0.95;
+
+      const germCore = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.52, 2),
+        new THREE.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x3f6212, roughness: 0.4 })
+      );
+      monster3DGroup.add(germCore);
+
+      for (let i = 0; i < 12; i++) {
+        const spike = new THREE.Mesh(
+          new THREE.ConeGeometry(0.09, 0.28, 8),
+          new THREE.MeshStandardMaterial({ color: 0xa3e635 })
+        );
+        const phi = Math.acos(-1 + (2 * i) / 12);
+        const theta = Math.sqrt(12 * Math.PI) * phi;
+        spike.position.setFromSphericalCoords(0.56, phi, theta);
+        spike.lookAt(0, 0, 0);
+        spike.rotateX(-Math.PI / 2);
+        monster3DGroup.add(spike);
+      }
+
+      hero3DScene.add(monster3DGroup);
+    }
+
+    function selectHeroCharacter(key) {
+      if (!HERO_ROSTER[key]) return;
+      selectedHeroKey = key;
+      sfx.playVoiceComms(key);
+
+      document.querySelectorAll('.char-select-card').forEach(el => {
+        el.classList.remove('border-2', 'border-htpn-teal', 'bg-cyan-950/60', 'shadow-lg');
+        el.classList.add('border', 'border-htpn-border', 'bg-htpn-card/80');
+      });
+      const activeCard = document.getElementById(`char-card-${key}`);
+      if (activeCard) {
+        activeCard.classList.remove('border', 'border-htpn-border', 'bg-htpn-card/80');
+        activeCard.classList.add('border-2', 'border-htpn-teal', 'bg-cyan-950/60', 'shadow-lg');
+      }
+
+      const hero = HERO_ROSTER[key];
+      const badgeEl = document.getElementById('selected-hero-badge');
+      if (badgeEl) badgeEl.innerText = `${hero.name} (${hero.role.toUpperCase()})`;
+      const hudRoleEl = document.getElementById('hud-hero-role');
+      if (hudRoleEl) hudRoleEl.innerText = hero.name;
+      const hudAvatarEl = document.getElementById('hud-avatar-icon');
+      if (hudAvatarEl) hudAvatarEl.innerHTML = getCharacterPortraitSVG(key, 'neutral');
+
+      build3DModels();
+    }
+
+    // FLAPPY FLIGHT CANVAS ENGINE
+    const flightCanvas = document.getElementById('flappy-canvas');
+    const fCtx = flightCanvas ? flightCanvas.getContext('2d') : null;
+    let flightActive = false;
+    let flightPaused = false;
+    let heroY = 240;
+    let heroVy = 0;
+    const heroX = 110;
+    let pipes = [];
+    let steriorbs = [];
+    let bgScrollX = 0;
+    let animFrameId = null;
+
+    function resizeFlightCanvas() {
+      if (!flightCanvas) return;
+      const wrapper = document.getElementById('flight-arena-wrapper');
+      flightCanvas.width = wrapper.clientWidth || 800;
+      flightCanvas.height = wrapper.clientHeight || 540;
+    }
+
+    function flapHero() {
+      if (!flightActive || flightPaused) return;
+      heroVy = -7.6;
+      sfx.playFlap();
+    }
+
+    if (flightCanvas) {
+      flightCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        flapHero();
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && flightActive && !flightPaused) {
+        e.preventDefault();
+        flapHero();
+      }
+    });
+
+    function spawnNextGatePipe() {
+      if (!flightCanvas) return;
+      const h = flightCanvas.height;
+      const gapHeight = 185;
+      const minTop = 75;
+      const maxTop = Math.max(minTop + 40, h - gapHeight - 75);
+      const gapTop = Math.floor(Math.random() * (maxTop - minTop)) + minTop;
+      const nextIdx = Math.min(currentSectorIdx, sectorBank.length - 1);
+      pipes.push({
+        x: flightCanvas.width + 60,
+        width: 68,
+        gapTop,
+        gapHeight,
+        sectorIdx: nextIdx,
+        triggered: false
+      });
+
+      teriorbSpawn(flightCanvas.width - 120, gapTop + gapHeight / 2);
+    }
+
+    function teriorbSpawn(x, y) {
+      steriorbs.push({ x, y, r: 14, collected: false });
+    }
+
+    function startFlappyMission() {
+      sfx.init();
+      sfx.startBGM();
+      document.getElementById('screen-launchpad').classList.add('hidden');
+      document.getElementById('crash-banner').classList.add('hidden');
+      document.getElementById('flight-hud-overlay').classList.remove('hidden');
+
+      resizeFlightCanvas();
+      heroY = flightCanvas.height * 0.45;
+      heroVy = 0;
+      pipes = [];
+      steriorbs = [];
+      flightActive = true;
+      flightPaused = false;
+      spawnNextGatePipe();
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      flightLoop();
+    }
+
+    function resumeDroneFlight() {
+      document.getElementById('crash-banner').classList.add('hidden');
+      heroY = flightCanvas.height * 0.45;
+      heroVy = -4;
+      pipes = [];
+      steriorbs = [];
+      flightActive = true;
+      flightPaused = false;
+      spawnNextGatePipe();
+    }
+
+    function updateFlightPhysics() {
+      if (!flightActive || flightPaused || !flightCanvas) return;
+      const w = flightCanvas.width;
+      const h = flightCanvas.height;
+
+      heroVy += 0.36;
+      heroY += heroVy;
+      bgScrollX = (bgScrollX + 2.4) % 80;
+
+      if (heroY < 24) {
+        heroY = 24;
+        heroVy = 0;
+      }
+      if (heroY > h - 28) {
+        triggerCrash();
+        return;
+      }
+
+      const speed = 3.2 + Math.min(1.8, currentSectorIdx * 0.1);
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const p = pipes[i];
+        p.x -= speed;
+
+        steriorbs.forEach(orb => {
+          if (!orb.collected) {
+            orb.x -= speed * 0.5;
+            const dx = orb.x - heroX;
+            const dy = orb.y - heroY;
+            if (Math.hypot(dx, dy) < 34) {
+              orb.collected = true;
+              orbsCollected++;
+              score += 10;
+              sfx.playZap();
+              updateHUD();
+            }
+          }
+        });
+
+        const hitX = heroX + 18 > p.x && heroX - 18 < p.x + p.width;
+        const hitTop = heroY - 18 < p.gapTop;
+        const hitBottom = heroY + 18 > p.gapTop + p.gapHeight;
+
+        if (hitX && (hitTop || hitBottom)) {
+          triggerCrash();
+          return;
+        }
+
+        if (!p.triggered && p.x + p.width / 2 <= heroX) {
+          p.triggered = true;
+          openCheckpointModal(p.sectorIdx);
+          return;
+        }
+
+        if (p.x + p.width < -50) {
+          pipes.splice(i, 1);
+        }
+      }
+
+      if (pipes.length === 0) {
+        spawnNextGatePipe();
+      }
+    }
+
+    function triggerCrash() {
+      flightPaused = true;
+      sfx.playFail();
+      const wrapper = document.getElementById('flight-arena-wrapper');
+      wrapper.classList.add('shake-hazard');
+      setTimeout(() => wrapper.classList.remove('shake-hazard'), 400);
+      document.getElementById('crash-banner').classList.remove('hidden');
+    }
+
+    function drawFlightScene() {
+      if (!fCtx || !flightCanvas) return;
+      const w = flightCanvas.width;
+      const h = flightCanvas.height;
+
+      const grad = fCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#041024');
+      grad.addColorStop(0.5, '#071c38');
+      grad.addColorStop(1, '#030814');
+      fCtx.fillStyle = grad;
+      fCtx.fillRect(0, 0, w, h);
+
+      fCtx.strokeStyle = 'rgba(13, 242, 201, 0.08)';
+      fCtx.lineWidth = 1;
+      for (let x = -bgScrollX; x < w; x += 80) {
+        fCtx.beginPath();
+        fCtx.moveTo(x, 0);
+        fCtx.lineTo(x, h);
+        fCtx.stroke();
+      }
+
+      pipes.forEach(p => {
+        fCtx.fillStyle = '#0f294a';
+        fCtx.strokeStyle = '#0df2c9';
+        fCtx.lineWidth = 2;
+        fCtx.fillRect(p.x, 0, p.width, p.gapTop);
+        fCtx.strokeRect(p.x, 0, p.width, p.gapTop);
+
+        const botY = p.gapTop + p.gapHeight;
+        fCtx.fillRect(p.x, botY, p.width, h - botY);
+        fCtx.strokeRect(p.x, botY, p.width, h - botY);
+
+        fCtx.fillStyle = 'rgba(13, 242, 201, 0.12)';
+        fCtx.fillRect(p.x + 12, p.gapTop, p.width - 24, p.gapHeight);
+
+        const isBoss = p.sectorIdx === 14;
+        const gx = p.x + p.width / 2;
+        const gy = p.gapTop - 16;
+        fCtx.fillStyle = isBoss ? '#a855f7' : '#84cc16';
+        fCtx.beginPath();
+        fCtx.arc(gx, gy, isBoss ? 22 : 15, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.fillStyle = '#ffffff';
+        fCtx.beginPath();
+        fCtx.arc(gx - 5, gy - 3, 3, 0, Math.PI * 2);
+        fCtx.arc(gx + 5, gy - 3, 3, 0, Math.PI * 2);
+        fCtx.fill();
+
+        fCtx.fillStyle = '#0df2c9';
+        fCtx.font = 'bold 11px Orbitron, sans-serif';
+        fCtx.textAlign = 'center';
+        fCtx.fillText(`G${p.sectorIdx + 1}`, gx, botY + 20);
+      });
+
+      steriorbs.forEach(orb => {
+        if (orb.collected) return;
+        fCtx.fillStyle = '#00d4ff';
+        fCtx.shadowColor = '#0df2c9';
+        fCtx.shadowBlur = 12;
+        fCtx.beginPath();
+        fCtx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+        fCtx.fill();
+        fCtx.shadowBlur = 0;
+        fCtx.fillStyle = '#030814';
+        fCtx.font = 'bold 11px sans-serif';
+        fCtx.textAlign = 'center';
+        fCtx.fillText('+', orb.x, orb.y + 4);
+      });
+
+      const hero = HERO_ROSTER[selectedHeroKey] || HERO_ROSTER.nurse;
+      fCtx.save();
+      fCtx.translate(heroX, heroY);
+      const tilt = Math.max(-0.4, Math.min(0.45, heroVy * 0.05));
+      fCtx.rotate(tilt);
+
+      fCtx.fillStyle = '#0df2c9';
+      fCtx.beginPath();
+      fCtx.moveTo(-24, -4);
+      fCtx.lineTo(-38 - Math.random() * 10, 4);
+      fCtx.lineTo(-24, 10);
+      fCtx.fill();
+
+      fCtx.fillStyle = hero.suitColor;
+      fCtx.strokeStyle = hero.accentColor;
+      fCtx.lineWidth = 3;
+      fCtx.beginPath();
+      fCtx.arc(0, 0, 21, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.stroke();
+
+      fCtx.fillStyle = hero.visorColor;
+      fCtx.beginPath();
+      fCtx.arc(6, -3, 9, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.restore();
+    }
+
+    function flightLoop() {
+      updateFlightPhysics();
+      drawFlightScene();
+      animFrameId = requestAnimationFrame(flightLoop);
+    }
+
+    // CHECKPOINT MODAL & QUESTION LOGIC
+    function openCheckpointModal(idx) {
+      flightPaused = true;
+      currentSectorIdx = idx;
+      currentAttempt = 1;
+      hintUsed = false;
+      currentSelection = {};
+
+      const q = sectorBank[currentSectorIdx];
+      sfx.setSector(idx + 1);
+      sfx.playVoiceComms(selectedHeroKey);
+
+      document.getElementById('level-badge').innerText = `GATE ${String(q.levelId).padStart(2, '0')}`;
+      document.getElementById('difficulty-badge').innerText = q.difficulty.toUpperCase();
+      document.getElementById('level-points').innerText = q.points;
+      document.getElementById('level-attempt').innerText = currentAttempt;
+
+      const hero = HERO_ROSTER[selectedHeroKey] || HERO_ROSTER.nurse;
+      document.getElementById('modal-char-avatar').innerHTML = getCharacterPortraitSVG(selectedHeroKey, 'neutral');
+      document.getElementById('modal-char-name').innerText = `${hero.name} (${hero.role.toUpperCase()})`;
+      document.getElementById('modal-char-mood').innerText = 'MISSION BRIEF';
+      document.getElementById('modal-char-dialogue').innerText = hero.quoteIntro;
+
+      document.getElementById('stage-illustrated-panel').innerHTML = getLevelIllustrationSVG(q.levelId);
+      document.getElementById('stage-asset-name').innerText = q.assetName;
+      document.getElementById('stage-title').innerText = q.title;
+      document.getElementById('stage-objective').innerText = `Objective: ${q.learningObjective}`;
+      document.getElementById('stage-instruction').innerText = q.questionText;
+
+      const tankEl = document.getElementById('soaking-tank-sim');
+      if (soakInterval) clearInterval(soakInterval);
+      if (q.showSoakTimer) {
+        tankEl.classList.remove('hidden');
+        soakSeconds = 1200;
+        soakSpeed = 1;
+        updateSoakDisplay();
+        soakInterval = setInterval(() => {
+          soakSeconds = Math.max(0, soakSeconds - soakSpeed);
+          updateSoakDisplay();
+        }, 1000);
+      } else {
+        tankEl.classList.add('hidden');
+      }
+
+      document.getElementById('hint-box').classList.add('hidden');
+      document.getElementById('btn-hint').disabled = false;
+      document.getElementById('feedback-tray').classList.add('hidden');
+      document.getElementById('btn-submit').classList.remove('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+
+      renderInteractiveArena(q);
+      document.getElementById('modal-checkpoint').classList.remove('hidden');
+    }
+
+    function updateSoakDisplay() {
+      const mins = String(Math.floor(soakSeconds / 60)).padStart(2, '0');
+      const secs = String(soakSeconds % 60).padStart(2, '0');
+      document.getElementById('tank-timer-val').innerText = `${mins}:${secs} MIN`;
+      const pct = Math.min(100, ((1200 - soakSeconds) / 1200) * 100);
+      document.getElementById('tank-fluid-level').style.width = `${Math.max(15, pct)}%`;
+    }
+
+    function accelerateSoakTimer() {
+      soakSpeed = 15;
+      sfx.playBubble();
+    }
+
+    function renderInteractiveArena(q) {
+      const arena = document.getElementById('interactive-arena');
+      arena.innerHTML = '';
+
+      if (q.questionType === 'mcq' || q.questionType === 'spot_error' || q.questionType === 'ppe_selection') {
+        const list = document.createElement('div');
+        list.className = 'space-y-2.5';
+        q.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-3.5 rounded-2xl border border-htpn-border bg-htpn-card/80 hover:border-htpn-teal text-xs md:text-sm text-slate-100 transition flex items-center space-x-3';
+          btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-slate-950 border border-cyan-700 flex items-center justify-center font-arcade text-xs text-htpn-teal uppercase shrink-0">${opt.id}</span><span>${opt.label}</span>`;
+          btn.onclick = () => {
+            sfx.playBlip(640, 0.06);
+            currentSelection.mcq = opt.id;
+            Array.from(list.children).forEach(c => c.classList.remove('border-2', 'border-htpn-teal', 'bg-cyan-950/70'));
+            btn.classList.add('border-2', 'border-htpn-teal', 'bg-cyan-950/70');
+          };
+          list.appendChild(btn);
+        });
+        arena.appendChild(list);
+      } else if (q.questionType === 'classification') {
+        const grid = document.createElement('div');
+        grid.className = 'space-y-3';
+        q.activityItems.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-2xl bg-htpn-card/80 border border-htpn-border flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+          row.innerHTML = `<div><div class="font-bold text-xs md:text-sm text-white">${item.name}</div><div class="text-[11px] text-slate-400">${item.note}</div></div>`;
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'flex flex-wrap gap-1.5';
+          q.categories.forEach(cat => {
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button';
+            cBtn.className = 'px-2.5 py-1.5 rounded-xl border border-slate-700 bg-slate-950 text-[11px] font-tech text-slate-200 hover:border-htpn-teal';
+            cBtn.innerText = cat.label;
+            cBtn.onclick = () => {
+              sfx.playBlip(700, 0.06);
+              currentSelection[item.id] = cat.id;
+              Array.from(btnGroup.children).forEach(b => b.classList.remove('bg-htpn-teal', 'text-slate-950', 'font-bold'));
+              cBtn.classList.add('bg-htpn-teal', 'text-slate-950', 'font-bold');
+            };
+            btnGroup.appendChild(cBtn);
+          });
+          row.appendChild(btnGroup);
+          grid.appendChild(row);
+        });
+        arena.appendChild(grid);
+      } else if (q.questionType === 'matching') {
+        const grid = document.createElement('div');
+        grid.className = 'space-y-3';
+        q.matchPairs.forEach(pair => {
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-2xl bg-htpn-card/80 border border-htpn-border flex flex-col md:flex-row md:items-center justify-between gap-2';
+          row.innerHTML = `<div class="font-bold text-xs md:text-sm text-htpn-teal">${pair.chemical}</div>`;
+          const select = document.createElement('select');
+          select.className = 'bg-slate-950 border border-cyan-700 rounded-xl px-3 py-2 text-xs text-white w-full md:w-80';
+          select.innerHTML = `<option value="">-- Select Approved Application --</option>` +
+            q.matchPairs.map(opt => `<option value="${opt.id}">${opt.application}</option>`).join('');
+          select.onchange = (e) => {
+            sfx.playBlip(680, 0.06);
+            currentSelection[pair.id] = e.target.value;
+          };
+          row.appendChild(select);
+          grid.appendChild(row);
+        });
+        arena.appendChild(grid);
+      } else if (q.questionType === 'sequence' || q.questionType === 'final_scenario') {
+        const shuffled = [...q.sequenceItems].sort(() => Math.random() - 0.5);
+        currentSelection.order = shuffled.map(s => s.id);
+        renderSequenceList(arena, shuffled);
+      }
+    }
+
+    function renderSequenceList(container, items) {
+      container.innerHTML = `<div class="text-[11px] font-tech text-cyan-300 mb-2">Use the Up/Down controls to arrange the exact protocol sequence:</div>`;
+      const list = document.createElement('div');
+      list.className = 'space-y-2';
+      items.forEach((item, index) => {
+        const cleanText = item.label.replace(/^\d+\.\s*/, '');
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-2xl bg-htpn-card border border-htpn-border flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="flex items-center space-x-2.5">
+            <span class="w-6 h-6 rounded-lg bg-htpn-teal text-slate-950 font-arcade font-black text-xs flex items-center justify-center">${index + 1}</span>
+            <span class="text-xs md:text-sm text-white">${cleanText}</span>
+          </div>
+          <div class="flex space-x-1">
+            <button type="button" class="px-2.5 py-1 bg-slate-900 border border-slate-700 rounded-lg text-xs text-cyan-300 hover:border-htpn-teal" ${index === 0 ? 'disabled style="opacity:0.35"' : ''}>↑</button>
+            <button type="button" class="px-2.5 py-1 bg-slate-900 border border-slate-700 rounded-lg text-xs text-cyan-300 hover:border-htpn-teal" ${index === items.length - 1 ? 'disabled style="opacity:0.35"' : ''}>↓</button>
+          </div>
+        `;
+        const btns = row.querySelectorAll('button');
+        btns[0].onclick = () => {
+          if (index > 0) {
+            sfx.playBlip(720, 0.05);
+            [items[index - 1], items[index]] = [items[index], items[index - 1]];
+            currentSelection.order = items.map(s => s.id);
+            renderSequenceList(container, items);
+          }
+        };
+        btns[1].onclick = () => {
+          if (index < items.length - 1) {
+            sfx.playBlip(620, 0.05);
+            [items[index + 1], items[index]] = [items[index], items[index + 1]];
+            currentSelection.order = items.map(s => s.id);
+            renderSequenceList(container, items);
+          }
+        };
+        list.appendChild(row);
+      });
+      container.appendChild(list);
+    }
+
+    function resetCheckpointAnswers() {
+      currentSelection = {};
+      renderInteractiveArena(sectorBank[currentSectorIdx]);
+    }
+
+    function revealHint() {
+      const q = sectorBank[currentSectorIdx];
+      hintUsed = true;
+      sfx.playBlip(520, 0.1);
+      const hintBox = document.getElementById('hint-box');
+      hintBox.innerText = `💡 Intel Advisory: ${q.hint}`;
+      hintBox.classList.remove('hidden');
+      document.getElementById('btn-hint').disabled = true;
+
+      document.getElementById('modal-char-avatar').innerHTML = getCharacterPortraitSVG(selectedHeroKey, 'hint');
+      document.getElementById('modal-char-mood').innerText = 'INTEL HINT';
+    }
+
+    function submitCurrentAnswer() {
+      const q = sectorBank[currentSectorIdx];
+      let isCorrect = false;
+
+      if (q.questionType === 'mcq' || q.questionType === 'spot_error' || q.questionType === 'ppe_selection') {
+        const chosen = q.options.find(o => o.id === currentSelection.mcq);
+        isCorrect = Boolean(chosen && chosen.isCorrect);
+      } else if (q.questionType === 'classification') {
+        isCorrect = q.activityItems.every(item => currentSelection[item.id] === item.correctCategory);
+      } else if (q.questionType === 'matching') {
+        isCorrect = q.matchPairs.every(pair => currentSelection[pair.id] === pair.id);
+      } else if (q.questionType === 'sequence' || q.questionType === 'final_scenario') {
+        const sortedIds = [...q.sequenceItems].sort((a, b) => a.correctRank - b.correctRank).map(s => s.id);
+        isCorrect = JSON.stringify(currentSelection.order) === JSON.stringify(sortedIds);
+      }
+
+      const tray = document.getElementById('feedback-tray');
+      const hero = HERO_ROSTER[selectedHeroKey] || HERO_ROSTER.nurse;
+      tray.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-500', 'bg-rose-950/80', 'border-rose-500');
+
+      if (isCorrect) {
+        sfx.playCorrect();
+        tray.classList.add('bg-emerald-950/80', 'border-emerald-500');
+        document.getElementById('feedback-icon').innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+        document.getElementById('feedback-title').innerText = 'GATE VERIFIED — GERM MONSTER VAPORIZED!';
+        document.getElementById('feedback-title').className = 'font-black font-arcade text-xs mb-1 text-emerald-300';
+        document.getElementById('feedback-text').innerText = q.explanation;
+        document.getElementById('feedback-source').innerText = `Reference: ${q.sourceReference}`;
+
+        document.getElementById('modal-char-avatar').innerHTML = getCharacterPortraitSVG(selectedHeroKey, 'success');
+        document.getElementById('modal-char-mood').innerText = 'VERIFIED ✔';
+        document.getElementById('modal-char-dialogue').innerText = hero.quoteSuccess;
+
+        if (!completedLevels.has(q.levelId)) {
+          let earned = currentAttempt === 1 ? q.points : Math.floor(q.points / 2);
+          if (hintUsed) earned = Math.max(0, earned - 5);
+          score += earned;
+          completedLevels.add(q.levelId);
+          if (currentAttempt === 1) firstAttemptSuccesses++;
+          saveProgress();
+          updateHUD();
+        }
+
+        document.getElementById('btn-submit').classList.add('hidden');
+        document.getElementById('btn-next').classList.remove('hidden');
+      } else {
+        sfx.playFail();
+        currentAttempt++;
+        document.getElementById('level-attempt').innerText = currentAttempt;
+        tray.classList.add('bg-rose-950/80', 'border-rose-500');
+        document.getElementById('feedback-icon').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i>';
+        document.getElementById('feedback-title').innerText = 'PROTOCOL DEVIATION — ADJUST & RE-VERIFY';
+        document.getElementById('feedback-title').className = 'font-black font-arcade text-xs mb-1 text-rose-300';
+        document.getElementById('feedback-text').innerText = 'Review the HTPN clinical criteria and adjust your selection before proceeding.';
+        document.getElementById('feedback-source').innerText = `Hint available above if needed`;
+
+        document.getElementById('modal-char-avatar').innerHTML = getCharacterPortraitSVG(selectedHeroKey, 'alert');
+        document.getElementById('modal-char-mood').innerText = 'SAFETY ALERT !';
+        document.getElementById('modal-char-dialogue').innerText = hero.quoteFail;
+      }
+    }
+
+    function completeGateAndFly() {
+      if (soakInterval) clearInterval(soakInterval);
+      document.getElementById('modal-checkpoint').classList.add('hidden');
+
+      if (completedLevels.size >= sectorBank.length) {
+        flightActive = false;
+        sfx.stopBGM();
+        sfx.playVictoryFanfare();
+        if (!badgeEarned) {
+          badgeEarned = true;
+          badgeDate = new Date().toLocaleDateString('en-MY', { year: 'numeric', month: 'short', day: 'numeric' });
+          saveProgress();
+        }
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('final-first-attempts').innerText = `${firstAttemptSuccesses} / ${sectorBank.length}`;
+        document.getElementById('final-zaps').innerText = orbsCollected;
+        document.getElementById('badge-date').innerText = `Issued: ${badgeDate || new Date().toLocaleDateString()}`;
+        document.getElementById('screen-summary').classList.remove('hidden');
+        updateHUD();
+        return;
+      }
+
+      if (currentSectorIdx < sectorBank.length - 1) {
+        currentSectorIdx++;
+      }
+      sfx.setSector(currentSectorIdx + 1);
+      pipes = [];
+      flightPaused = false;
+      spawnNextGatePipe();
+      updateHUD();
+    }
+
+    function replayMission() {
+      completedLevels.clear();
+      score = 0;
+      firstAttemptSuccesses = 0;
+      orbsCollected = 0;
+      currentSectorIdx = 0;
+      saveProgress();
+      updateHUD();
+      document.getElementById('screen-summary').classList.add('hidden');
+      startFlappyMission();
+    }
+
+    function toggleAudio() {
+      sfx.muted = !sfx.muted;
+      const btn = document.getElementById('btn-audio');
+      if (sfx.muted) {
+        sfx.stopBGM();
+        btn.innerHTML = '<i class="fa-solid fa-volume-xmark text-rose-400"></i><span class="text-[10px] font-arcade font-bold hidden sm:inline">MUTED</span>';
+      } else {
+        if (flightActive) sfx.startBGM();
+        btn.innerHTML = '<i class="fa-solid fa-volume-high"></i><span class="text-[10px] font-arcade font-bold hidden sm:inline">BGM</span>';
+      }
+    }
+
+    // PERSISTENCE, HUD & QUESTION BANK ADMIN
+    function saveProgress() {
+      try {
+        localStorage.setItem('htpn_steriflap_v1', JSON.stringify({
+          score,
+          completedLevels: Array.from(completedLevels),
+          firstAttemptSuccesses,
+          badgeEarned,
+          badgeDate,
+          orbsCollected
+        }));
+      } catch(e) {}
+    }
+
+    function initGameData() {
+      try {
+        const savedBank = localStorage.getItem('htpn_steriflap_bank_v1');
+        sectorBank = savedBank ? JSON.parse(savedBank) : JSON.parse(JSON.stringify(INITIAL_SECTORS));
+      } catch(e) {
+        sectorBank = JSON.parse(JSON.stringify(INITIAL_SECTORS));
+      }
+
+      try {
+        const savedProg = JSON.parse(localStorage.getItem('htpn_steriflap_v1') || 'null');
+        if (savedProg) {
+          score = savedProg.score || 0;
+          completedLevels = new Set(savedProg.completedLevels || []);
+          firstAttemptSuccesses = savedProg.firstAttemptSuccesses || 0;
+          badgeEarned = Boolean(savedProg.badgeEarned);
+          badgeDate = savedProg.badgeDate || null;
+          orbsCollected = savedProg.orbsCollected || 0;
+        }
+      } catch(e) {}
+
+      ['nurse', 'doctor', 'tech', 'officer'].forEach(key => {
+        const el = document.getElementById(`avatar-thumb-${key}`);
+        if (el) el.innerHTML = getCharacterPortraitSVG(key, 'neutral');
+      });
+
+      selectHeroCharacter('nurse');
+      updateHUD();
+      init3DCharacterStage();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-score').innerText = score;
+      document.getElementById('hud-level').innerText = `${Math.min(currentSectorIdx + 1, sectorBank.length)} / ${sectorBank.length}`;
+      document.getElementById('launchpad-cleared').innerText = `${completedLevels.size} / ${sectorBank.length}`;
+      document.getElementById('launchpad-score').innerText = score;
+      const badgeEl = document.getElementById('launchpad-badge');
+      if (badgeEarned) {
+        badgeEl.innerText = 'AWARDED';
+        badgeEl.className = 'text-htpn-teal font-bold text-[10px]';
+      }
+
+      const nextGateEl = document.getElementById('next-gate-label');
+      if (nextGateEl) {
+        nextGateEl.innerHTML = `<i class="fa-solid fa-bacterium text-lime-400 mr-1"></i> GATE ${String(currentSectorIdx + 1).padStart(2, '0')} AHEAD`;
+      }
+
+      const track = document.getElementById('level-dots-track');
+      if (track) {
+        track.innerHTML = '';
+        sectorBank.forEach((s, idx) => {
+          const done = completedLevels.has(s.levelId);
+          const unlocked = idx === 0 || completedLevels.has(sectorBank[idx - 1].levelId) || done;
+          const btn = document.createElement('button');
+          btn.className = `px-2.5 py-1 rounded-lg border transition ${
+            done
+              ? 'bg-emerald-950 border-emerald-500 text-emerald-300'
+              : unlocked
+              ? 'bg-htpn-card border-htpn-teal text-white'
+              : 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
+          }`;
+          btn.innerText = String(s.levelId).padStart(2, '0');
+          btn.disabled = !unlocked;
+          btn.onclick = () => {
+            if (unlocked) openCheckpointModal(idx);
+          };
+          track.appendChild(btn);
+        });
+      }
+    }
+
+    function toggleAdminModal(open) {
+      const modal = document.getElementById('modal-admin');
+      if (open) {
+        renderAdminQuestions();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function renderAdminQuestions() {
+      const list = document.getElementById('admin-questions-list');
+      document.getElementById('admin-count').innerText = sectorBank.filter(q => q.active).length;
+      list.innerHTML = '';
+      sectorBank.forEach((q, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-htpn-card border border-htpn-border flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        row.innerHTML = `
+          <div>
+            <span class="font-arcade text-htpn-teal mr-2">G${q.levelId}</span>
+            <strong class="text-white">${q.title}</strong>
+            <div class="text-slate-400 mt-0.5">${q.questionText}</div>
+          </div>
+          <div class="flex items-center space-x-2 shrink-0">
+            <button onclick="openCheckpointModal(${idx}); toggleAdminModal(false);" class="px-2.5 py-1 bg-slate-900 border border-cyan-700 text-cyan-300 rounded-lg font-arcade text-[10px]">Preview</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(sectorBank, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'HTPN_SteriFlap_QuestionBank.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].title) {
+            sectorBank = parsed;
+            localStorage.setItem('htpn_steriflap_bank_v1', JSON.stringify(sectorBank));
+            renderAdminQuestions();
+            updateHUD();
+          }
+        } catch(err) {}
+      };
+      reader.readAsText(file);
+    }
+
+    function restoreDefaults() {
+      sectorBank = JSON.parse(JSON.stringify(INITIAL_SECTORS));
+      localStorage.removeItem('htpn_steriflap_bank_v1');
+      renderAdminQuestions();
+      updateHUD();
+    }
+
+    window.addEventListener('resize', resizeFlightCanvas);
+    window.addEventListener('DOMContentLoaded', initGameData);
+  </script>
+</body>
+</html>
