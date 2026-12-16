@@ -1678,6 +1678,53 @@
 .ri-fsel{ display:flex; align-items:center; gap:6px; margin:0 10px 8px; font-size:12px; font-weight:700; color:#3a5677; }
 .ri-fsel select{ flex:1; min-width:0; font:inherit; font-size:12px; font-weight:600; padding:5px 6px; border:1.5px solid #d6e8f8; border-radius:8px; background:#fff; color:#17314f; }
 </style>
+<style id="css-lantikan">
+/* ---- Lantikan Khas: kad staf ---- */
+.lt-panel{ padding:0; background:none; box-shadow:none; border:none; }
+.lt-card{ position:relative; border-radius:20px; padding:18px 18px 14px; margin-bottom:14px; color:#0f2f5c;
+  background:linear-gradient(#fff,#fff) padding-box, linear-gradient(135deg,#f6c453,var(--c,#0b8a63) 45%,#f6c453) border-box; border:3px solid transparent; box-shadow:0 10px 28px rgba(11,40,80,.12); }
+.lt-rib{ position:absolute; top:-12px; right:16px; background:linear-gradient(135deg,#f6c453,#e5a823); color:#5a3d00; font-size:11px; font-weight:900; letter-spacing:.6px; padding:4px 12px; border-radius:20px; box-shadow:0 3px 8px rgba(229,168,35,.4); }
+.lt-hd{ display:flex; gap:12px; align-items:center; }
+.lt-ic{ flex:0 0 auto; width:54px; height:54px; border-radius:16px; background:var(--c,#0b8a63); display:flex; align-items:center; justify-content:center; font-size:30px; box-shadow:0 4px 12px rgba(0,0,0,.15); }
+.lt-hd h3{ margin:0; font-size:17px; line-height:1.25; } .lt-hd p{ margin:3px 0 0; font-size:13px; color:#3a5677; }
+.lt-sijil{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:14px; }
+.lt-tile{ font:inherit; text-align:left; border:1.5px solid #e3eef9; background:#f8fbff; border-radius:14px; padding:8px; cursor:pointer; display:flex; flex-direction:column; gap:2px; color:#0f2f5c; transition:transform .12s, box-shadow .15s; }
+.lt-tile:hover{ transform:translateY(-2px); box-shadow:0 8px 18px rgba(11,40,80,.12); }
+.lt-th{ display:flex; align-items:center; justify-content:center; height:96px; border-radius:10px; background:#fff; overflow:hidden; margin-bottom:6px; border:1px solid #eef3f8; }
+.lt-th img{ width:100%; height:100%; object-fit:cover; object-position:top; } .lt-th i{ font-style:normal; font-size:38px; }
+.lt-tile b{ font-size:12.5px; line-height:1.25; } .lt-tile small{ font-size:11.5px; color:#5b6b7f; line-height:1.3; }
+.lt-tile.memo{ background:#fffaf0; border-color:#f6dfa4; }
+.lt-exp{ font-style:normal; font-size:11px; font-weight:700; color:#0b8a63; } .lt-exp.w{ color:#b7791f; } .lt-exp.x{ color:#b42318; }
+.lt-load{ grid-column:1/-1; padding:16px; text-align:center; }
+.lt-nota{ margin:10px 0 0; font-size:11.5px; color:#6b7c90; }
+/* ---- pemapar fail ---- */
+.ltf-pdf{ width:100%; height:min(70vh,720px); border:1px solid #e3eef9; border-radius:10px; background:#f3f6fa; }
+.ltf-img{ display:block; max-width:100%; max-height:70vh; margin:0 auto; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.12); }
+#mLtFail .sheet{ max-width:860px; }
+/* ---- koordinator ---- */
+.lt-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+.lt-bar .grow{ flex:1; }
+.lt-row{ display:grid; grid-template-columns:minmax(220px,1.1fr) 2fr auto; gap:12px; align-items:center; background:#fff; border:1px solid #e3eef9; border-radius:14px; padding:10px 12px; margin-bottom:8px; }
+.lt-row.tamat{ opacity:.6; background:#f7f8fa; }
+@media (max-width:760px){ .lt-row{ grid-template-columns:1fr; } }
+.lt-n b{ display:block; color:#0f2f5c; font-size:14px; } .lt-n small{ display:block; font-size:12px; color:#5b6b7f; }
+.lt-warn{ display:block; margin-top:4px; font-size:12px; color:#b7791f; font-weight:600; }
+.lt-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.lt-chip{ font:inherit; font-size:12px; font-weight:700; border-radius:20px; padding:5px 10px; border:1.5px solid #d6e8f8; background:#f3f8fe; color:#17314f; cursor:pointer; }
+.lt-chip.ok{ background:#e9f7ef; border-color:#b7e4c7; color:#086b4c; } .lt-chip.miss{ background:#fff7e6; border-color:#f6dfa4; color:#8a5a00; cursor:default; }
+.lt-act{ display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+.lt-box{ background:#f8fbff; border:1px solid #e3eef9; border-radius:14px; padding:12px 14px; margin:10px 0; }
+.lt-box h4{ margin:0 0 6px; color:#0f2f5c; }
+.lt-cari{ width:100%; box-sizing:border-box; padding:8px 10px; border:1.5px solid #d6e8f8; border-radius:10px; font:inherit; }
+.lt-hasil{ display:flex; flex-direction:column; gap:4px; margin-top:6px; max-height:220px; overflow:auto; }
+.lt-hasil button{ font:inherit; text-align:left; border:1px solid #e3eef9; background:#fff; border-radius:8px; padding:6px 10px; cursor:pointer; } .lt-hasil button:hover{ background:#e6f1fd; }
+.lt-hasil small{ color:#7a8a9a; margin-left:6px; }
+.lt-padan{ margin-top:6px; }
+.lt-grid2{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px 12px; }
+.lt-log{ max-height:220px; overflow:auto; font-size:12.5px; line-height:1.5; background:#fff; border:1px solid #e3eef9; border-radius:10px; padding:8px 10px; margin-top:8px; }
+.lt-log:empty{ display:none; } .lt-log .x{ color:#b42318; } .lt-log .w{ color:#b7791f; }
+.lt-prog{ height:8px; background:#e3eef9; border-radius:6px; overflow:hidden; margin-top:8px; } .lt-prog span{ display:block; height:100%; width:0; background:#0b8a63; transition:width .3s; }
+</style>
 </head>
 <body>
 <div class="lang-sw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="ms" class="on">BM</button><button type="button" data-lang="en">EN</button></div>
@@ -1871,6 +1918,9 @@
         </div>
       </div>
       </div>
+
+      <!-- LANTIKAN KHAS (cth Juru Audit Hand Hygiene) -->
+      <div class="panel2 lt-panel hidden" id="pLantikan"></div>
 
       <!-- KURSUS IPC (Rekod Kursus) -->
       <div class="panel2 rk" id="pRk">
@@ -2083,6 +2133,7 @@
           <p class="cn-h">Staf</p>
           <a href="#sec-staf" data-g="staf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Senarai Staf</span></a>
           <a href="#sec-baru" data-g="staf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg><span>Pendaftaran Baru</span> <b id="navBaru">0</b></a>
+          <a href="#sec-lantikan" data-g="staf" class="only-uki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg><span>Lantikan Khas</span></a>
           <p class="cn-h only-uki">Latihan</p>
           <a href="#sec-or" data-g="latih"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><span>Orientasi</span></a>
           <a href="#sec-kursus" data-g="latih"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Kursus</span> <b id="navKr" class="hidden">0</b></a>
@@ -2258,6 +2309,53 @@
           <div id="sqList"></div>
         </section>
 
+        <!-- LANTIKAN KHAS -->
+        <section class="co-sec" id="sec-lantikan">
+          <h3 class="co-h">🏅 Lantikan Khas</h3>
+          <p class="co-p">Rekod lantikan tetap (cth <b>Juru Audit Hand Hygiene · SAFE HAND Team</b>) dan sijil berkaitan. Sijil disimpan dalam Google Drive UKI — staf nampak sijil sendiri di dashboard (tidak dikongsi awam). Bila staf ditanda <i>"Tidak lagi bertugas di HTPN"</i>, lantikan ditamatkan automatik; rekod &amp; sijil kekal.</p>
+          <div class="lt-bar">
+            <label class="hidden" id="ltJenisW">Jenis <select id="ltJenis"></select></label>
+            <span id="ltMemoSt"></span>
+            <span class="grow"></span>
+            <label style="font-size:12.5px;font-weight:600;color:#3a5677"><input type="checkbox" id="ltTamat"> Papar yang telah tamat</label>
+          </div>
+          <div class="ol-kpi" id="ltKpi"></div>
+          <p class="co-p" id="ltWajib" style="margin:8px 0"></p>
+          <div class="lt-bar">
+            <button class="btn btn-primary btn-sm" type="button" onclick="ltcTambahBuka()">＋ Tambah</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="$('ltImp').classList.toggle('hidden')">📥 Import pukal (Excel + fail sijil)</button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer">📜 Muat naik / tukar memo lantikan<input type="file" accept="application/pdf,image/jpeg,image/png" hidden onchange="ltcMemo(this)"></label>
+            <span class="grow"></span>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="ltcXlsx(this)">⬇ Excel</button>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="ltcPdf(this)">⬇ PDF</button>
+          </div>
+          <div class="lt-box hidden" id="ltAdd">
+            <h4>＋ Tambah ke senarai</h4>
+            <div class="lt-grid2">
+              <div><label class="co-p" style="margin:0 0 4px;display:block"><b>Cari staf</b></label><div id="ltAddCari"></div><p class="co-p" style="margin:6px 0 0" id="ltAddPilih">Belum dipilih</p></div>
+              <div><label class="co-p" style="margin:0 0 4px;display:block"><b>Jawatan (ikut memo)</b></label><input class="lt-cari" id="ltAddJaw" placeholder="cth: JURURAWAT TBK (U6)">
+                <label class="co-p" style="margin:8px 0 4px;display:block"><b>Tarikh lantikan</b></label><input class="lt-cari" type="date" id="ltAddMula">
+                <label class="co-p" style="margin:8px 0 4px;display:block"><b>No. rujukan memo</b></label><input class="lt-cari" id="ltAddRuj" placeholder="cth: Bil (29) dlm JKI/HTPN/26"></div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" style="margin-top:10px" onclick="ltcTambahSimpan(this)">💾 Simpan</button>
+            <div class="msg" id="ltAddMsg"></div>
+          </div>
+          <div class="lt-box hidden" id="ltImp">
+            <h4>📥 Import pukal</h4>
+            <p class="co-p" style="margin:0 0 8px">1) Pilih fail Excel import (lajur: Nama, Jawatan, Kod Lantikan, Tarikh Mula, No Rujukan, Jenis Sijil, Tajuk Sijil, Tarikh Sijil, Tarikh Luput, Nama Fail). 2) Pilih <b>semua</b> fail sijil sekali gus (fail bermula "MEMO" = memo lantikan). 3) Semak, kemudian tekan <b>Mula import</b>. Boleh diulang — rekod yang sudah ada tidak digandakan.</p>
+            <div class="lt-grid2">
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">① Pilih fail Excel<input type="file" accept=".xlsx,.xls" hidden onchange="ltiExcel(this)"></label>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">② Pilih fail sijil (boleh pilih banyak)<input type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" hidden onchange="ltiFail(this)"></label>
+              <button class="btn btn-primary btn-sm" type="button" id="ltiMula" disabled onclick="ltiMula(this)">③ Mula import</button>
+            </div>
+            <div class="msg" id="ltiMsg"></div>
+            <div id="ltiPrev"></div>
+            <div class="lt-prog hidden" id="ltiBar"><span></span></div>
+            <div class="lt-log" id="ltiLog"></div>
+          </div>
+          <div id="ltList"></div>
+        </section>
+
         <!-- BAHAN RUJUKAN -->
         <section class="co-sec" id="sec-ref">
           <h3 class="co-h">📚 Bahan Rujukan (Slaid, Poster &amp; Video)</h3>
@@ -2379,6 +2477,30 @@
 </div>
 
 <!-- ============ MODAL KURSUS ============ -->
+<div class="modal hidden" id="mLtFail" onclick="if(event.target===this)ltTutupFail()">
+  <div class="sheet">
+    <button class="x" onclick="ltTutupFail()" aria-label="Tutup">✕</button>
+    <span class="pill">🏅 Sijil</span>
+    <p class="panel-title" style="margin:8px 0 10px;" id="ltfTajuk">Sijil</p>
+    <div id="ltfBox"></div>
+    <a class="btn btn-primary btn-block hidden" id="ltfMuat" style="margin-top:12px;text-align:center">⬇ Muat turun</a>
+  </div>
+</div>
+<div class="modal hidden" id="mLtSijil" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="sheet">
+    <button class="x" onclick="$('mLtSijil').classList.add('hidden')" aria-label="Tutup">✕</button>
+    <span class="pill">＋ Muat naik sijil</span>
+    <p class="panel-title" style="margin:8px 0 10px;" id="ltsNama"></p>
+    <div class="field"><label for="ltsJenis">Jenis sijil</label><select id="ltsJenis"></select></div>
+    <div class="field hidden" id="ltsLainW"><label for="ltsLain">Nama jenis sijil</label><input id="ltsLain" maxlength="120"></div>
+    <div class="field"><label for="ltsTajuk">Tajuk / keterangan (pilihan)</label><input id="ltsTajuk" maxlength="200" placeholder="cth: Hand Hygiene Auditor Pre-Workshop Online Learning Module"></div>
+    <div class="field"><label for="ltsTarikh">Tarikh sijil</label><input id="ltsTarikh" type="date"></div>
+    <div class="field"><label for="ltsLuput">Tarikh luput (jika ada)</label><input id="ltsLuput" type="date"></div>
+    <div class="field"><label for="ltsFail">Fail sijil (PDF / JPG / PNG, maks 8 MB)</label><input id="ltsFail" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></div>
+    <button class="btn btn-primary btn-block" type="button" onclick="ltcSijilSimpan(this)" style="margin-top:12px;">💾 Simpan sijil</button>
+    <div class="msg" id="ltsMsg"></div>
+  </div>
+</div>
 <div class="modal hidden" id="mFolder" onclick="if(event.target===this)tutupFolder()">
   <div class="sheet">
     <button class="x" onclick="tutupFolder()" aria-label="Tutup">✕</button>
@@ -7371,6 +7493,287 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mFolde
 (function(){
   const asalTab = coTab;
   coTab = function(id){ const r = asalTab.apply(this, arguments); if (id === 'sec-ref' && STATE.coPin){ fdSegar(); muatRujukan(true).then(() => fdSegar()); } return r; };
+})();
+</script>
+
+<script>
+/* ===================== LANTIKAN KHAS (Juru Audit Hand Hygiene · SAFE HAND Team, dll.) ===================== */
+const LTB = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogos','Sep','Okt','Nov','Dis'];
+function ltTkh(t){ const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (+m[3]) + ' ' + LTB[+m[2] - 1] + ' ' + m[1] : (t || ''); }
+function ltT(ms, en){ return typeof orT === 'function' ? orT(ms, en) : ms; }
+function ltB64Blob(b64, mime){ const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: mime }); }
+function ltLuputInfo(l){
+  if (!l) return '';
+  const hari = Math.round((new Date(l + 'T00:00:00') - new Date(ymd(new Date()) + 'T00:00:00')) / 864e5);
+  return hari < 0 ? `<em class="lt-exp x">${ltT('Tamat tempoh', 'Expired')} ${ltTkh(l)}</em>` : hari <= 60 ? `<em class="lt-exp w">${ltT('Luput', 'Expires')} ${ltTkh(l)}</em>` : `<em class="lt-exp">${ltT('Sah hingga', 'Valid until')} ${ltTkh(l)}</em>`;
+}
+/* ---------- pemapar fail (staf & UKI) ---------- */
+const LTV = { url: '' };
+async function ltBuka(o){
+  const m = $('mLtFail'); $('ltfTajuk').textContent = o.tajuk || 'Sijil'; $('ltfBox').innerHTML = '<div style="padding:40px;text-align:center"><span class="spinner dark"></span></div>';
+  $('ltfMuat').classList.add('hidden'); m.classList.remove('hidden');
+  try {
+    const d = await apiPost(o.coord ? Object.assign({ type:'coord_lantikan_fail', pin: STATE.coPin }, o.q) : Object.assign({ type:'lantikan_fail', id: STATE.profil.id }, o.q));
+    if (!d || d.ok === false){ $('ltfBox').innerHTML = `<p class="muted-note">⚠ ${esc((d && d.error) || 'Gagal membuka fail.')}</p>`; return; }
+    if (LTV.url) URL.revokeObjectURL(LTV.url);
+    const blob = ltB64Blob(d.data, d.mime); LTV.url = URL.createObjectURL(blob);
+    const pdf = /pdf/.test(d.mime);
+    $('ltfBox').innerHTML = pdf ? `<iframe class="ltf-pdf" src="${LTV.url}" title="${esc(o.tajuk || 'Sijil')}"></iframe><p class="muted-note" style="text-align:center;margin:6px 0 0">${ltT('Jika PDF tidak dipaparkan, tekan', 'If the PDF does not show, tap')} <a href="${LTV.url}" target="_blank" rel="noopener">${ltT('buka di tab baharu', 'open in a new tab')}</a>.</p>`
+      : `<img class="ltf-img" src="${LTV.url}" alt="${esc(o.tajuk || 'Sijil')}">`;
+    const a = $('ltfMuat'); a.href = LTV.url; a.download = (o.fail || d.nama || 'sijil').replace(/[\\/:*?"<>|]+/g, '_'); a.classList.remove('hidden');
+  } catch(e){ $('ltfBox').innerHTML = '<p class="muted-note">⚠ Gagal sambung ke pelayan.</p>'; }
+}
+function ltTutupFail(){ $('mLtFail').classList.add('hidden'); $('ltfBox').innerHTML = ''; }
+/* ---------- STAF: kad lantikan di dashboard ---------- */
+const LTS = { data: null, muat: null };
+function ltLukisStaf(){
+  const el = $('pLantikan'), p = STATE.profil; if (!el) return;
+  const L = (p && p.lantikan) || [];
+  if (!L.length){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+  const D = LTS.data && LTS.data.id === p.id ? LTS.data.lantikan : null;
+  el.innerHTML = L.map(x => {
+    const dd = D ? D.find(y => y.id === x.id) : null;
+    const tiles = dd ? dd.sijil.map(s => `<button type="button" class="lt-tile" onclick="ltBukaSaya('${esc(s.id)}')"><span class="lt-th">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy" onerror="this.outerHTML='<i>${/pdf/.test(s.mime) ? '📄' : '🖼️'}</i>'">` : `<i>${/pdf/.test(s.mime) ? '📄' : '🖼️'}</i>`}</span><b>${esc(s.jenis)}</b>${s.tajuk && s.tajuk !== s.jenis ? `<small>${esc(s.tajuk)}</small>` : ''}<small>${s.tarikh ? ltTkh(s.tarikh) : ''}</small>${ltLuputInfo(s.luput)}</button>`).join('')
+      + (x.adaMemo ? `<button type="button" class="lt-tile memo" onclick="ltBuka({ tajuk:'Memo Lantikan', q:{ memo:'${esc(x.kod)}' } })"><span class="lt-th"><i>📜</i></span><b>${ltT('Memo Lantikan', 'Appointment Memo')}</b><small>${esc(x.rujukan || '')}</small></button>` : '')
+      : `<div class="lt-load"><span class="spinner dark"></span></div>`;
+    return `<div class="lt-card" style="--c:${esc(x.warna)}">
+      <div class="lt-rib">🏅 ${ltT('LANTIKAN RASMI', 'OFFICIAL APPOINTMENT')}</div>
+      <div class="lt-hd"><span class="lt-ic">${esc(x.ikon)}</span><div><h3>${esc(x.nama)}</h3><p>${ltT('Dilantik sejak', 'Appointed since')} <b>${ltTkh(x.mula)}</b>${x.rujukan ? ' · ' + ltT('Ruj.', 'Ref.') + ' ' + esc(x.rujukan) : ''}</p></div></div>
+      <div class="lt-sijil">${tiles}${dd && !dd.sijil.length && !x.adaMemo ? `<p class="muted-note" style="grid-column:1/-1;margin:0">${ltT('Sijil anda akan dimuat naik oleh UKI.', 'Your certificates will be uploaded by UKI.')}</p>` : ''}</div>
+      <p class="lt-nota">🔒 ${ltT('Sijil disimpan selamat oleh Unit Kawalan Infeksi — hanya anda dan UKI boleh melihatnya.', 'Certificates are stored securely by the Infection Control Unit — only you and UKI can view them.')}</p>
+    </div>`;
+  }).join('');
+  if (!D && !LTS.muat) LTS.muat = apiPost({ type:'lantikan_saya', id: p.id }).then(d => { LTS.muat = null; if (d && d.ok){ LTS.data = { id: p.id, lantikan: d.lantikan }; ltLukisStaf(); } }).catch(() => { LTS.muat = null; });
+}
+function ltBukaSaya(id){
+  const s = LTS.data && LTS.data.lantikan.flatMap(x => x.sijil).find(y => y.id === id);
+  ltBuka({ tajuk: s ? s.jenis : 'Sijil', fail: s ? (s.jenis + (s.tarikh ? '_' + s.tarikh : '')) : '', q: { sijil: id } });
+}
+(function(){
+  const asal = renderDashboard;
+  renderDashboard = function(){ const r = asal.apply(this, arguments); try { if (!STATE.profil || !LTS.data || LTS.data.id !== STATE.profil.id) LTS.data = null; ltLukisStaf(); } catch(e){} return r; };
+  const sl = setLang;
+  setLang = function(){ const r = sl.apply(this, arguments); try { ltLukisStaf(); } catch(e){} return r; };
+})();
+
+/* ---------- KOORDINATOR ---------- */
+const LTC = { d: null, kod: '', tamat: false, sijilL: null, thumbs: {} };
+async function ltcMuat(){
+  $('ltList').innerHTML = '<div style="padding:24px;text-align:center"><span class="spinner dark"></span></div>';
+  try {
+    const d = await apiPost({ type:'coord_lantikan', pin: STATE.coPin });
+    if (!d || d.ok === false){ $('ltList').innerHTML = `<p class="muted-note">⚠ ${esc((d && d.error) || 'Gagal memuat.')} Pastikan Code.gs terkini sudah di-Deploy (New version).</p>`; return; }
+    LTC.d = d; if (!LTC.kod || !d.jenis.some(j => j.kod === LTC.kod)) LTC.kod = (d.jenis.find(j => j.aktif) || d.jenis[0] || {}).kod || '';
+    $('ltJenis').innerHTML = d.jenis.map(j => `<option value="${esc(j.kod)}" ${j.kod === LTC.kod ? 'selected' : ''}>${esc(j.ikon)} ${esc(j.nama)}</option>`).join('');
+    $('ltJenisW').classList.toggle('hidden', d.jenis.length < 2);
+    ltcLukis();
+  } catch(e){ $('ltList').innerHTML = '<p class="muted-note">⚠ Gagal sambung ke pelayan.</p>'; }
+}
+function ltcJenis(){ return (LTC.d && LTC.d.jenis.find(j => j.kod === LTC.kod)) || { wajib: [], nama: '', ikon: '🏅', warna: '#0b8a63', memo: false }; }
+function ltcKump(jaw){ const j = String(jaw || '').toUpperCase(); return /PENOLONG PEGAWAI PERUBATAN|\bPPP\b/.test(j) ? 'PPP' : /JURURAWAT|SISTER|MATRON|\bJM\b|\bSN\b/.test(j) ? 'Jururawat' : 'Lain-lain'; }
+function ltcLengkap(x, J){ return J.wajib.every(w => x.sijil.some(s => s.jenis === w)); }
+function ltcLukis(){
+  const d = LTC.d; if (!d) return;
+  const J = ltcJenis(), semua = d.lantikan.filter(x => x.kod === LTC.kod), aktif = semua.filter(x => x.status !== 'Tamat');
+  const L = (LTC.tamat ? semua : aktif).slice().sort((a, b) => (a.status === 'Tamat') - (b.status === 'Tamat') || a.nama.localeCompare(b.nama));
+  const k = { Jururawat: 0, PPP: 0, 'Lain-lain': 0 }; aktif.forEach(x => k[ltcKump(x.jawatan || (x.staf && x.staf.jawatan))]++);
+  const lengkap = aktif.filter(x => ltcLengkap(x, J)).length, belum = aktif.filter(x => !x.idStaf).length;
+  $('ltKpi').innerHTML = `<div class="ol-k" style="border-top-color:${esc(J.warna)}"><b>${aktif.length}</b><span>${esc(J.ikon)} Aktif</span></div>
+    <div class="ol-k"><b>${k.Jururawat}</b><span>Jururawat</span></div><div class="ol-k"><b>${k.PPP}</b><span>PPP</span></div>${k['Lain-lain'] ? `<div class="ol-k"><b>${k['Lain-lain']}</b><span>Lain-lain jawatan</span></div>` : ''}
+    <div class="ol-k" style="border-top-color:#0b8a63"><b>${lengkap}/${aktif.length}</b><span>Sijil wajib lengkap</span></div>
+    ${belum ? `<div class="ol-k" style="border-top-color:#b7791f"><b>${belum}</b><span>Belum dipadankan dengan rekod staf</span></div>` : ''}`;
+  $('ltWajib').innerHTML = J.wajib.length ? 'Sijil wajib: ' + J.wajib.map(w => `<b>${esc(w)}</b>`).join(' · ') + ' <span class="muted-note">(ubah dalam tab Lantikan_Jenis)</span>' : '';
+  $('ltMemoSt').innerHTML = J.memo ? `<button type="button" class="linkish" onclick="ltBuka({ coord:true, tajuk:'Memo Lantikan', q:{ memo:'${esc(J.kod)}' } })">📜 Lihat memo lantikan</button>` : '<span class="muted-note">Memo belum dimuat naik.</span>';
+  $('ltList').innerHTML = L.length ? L.map(x => {
+    const st = x.staf, chips = J.wajib.map(w => { const s = x.sijil.find(y => y.jenis === w);
+        return s ? `<button type="button" class="lt-chip ok" onclick="ltcLihat('${esc(s.id)}')" title="${esc(s.tajuk || w)}">✅ ${esc(w)}${s.tarikh ? ' · ' + ltTkh(s.tarikh) : ''}</button>` : `<span class="lt-chip miss">⚠ ${esc(w)}</span>`; }).join('')
+      + x.sijil.filter(s => J.wajib.indexOf(s.jenis) < 0).map(s => `<button type="button" class="lt-chip" onclick="ltcLihat('${esc(s.id)}')">📄 ${esc(s.jenis)}${s.tarikh ? ' · ' + ltTkh(s.tarikh) : ''}</button>`).join('');
+    return `<div class="lt-row${x.status === 'Tamat' ? ' tamat' : ''}" data-lt="${esc(x.id)}">
+      <div class="lt-n"><b>${esc(st ? st.nama : x.nama)}</b>
+        <small>${esc(x.jawatan || (st && st.jawatan) || '-')}${st ? ' · ' + esc(st.jabatan || '-') + (st.unit ? ' / ' + esc(st.unit) : '') : ''}</small>
+        <small>Dilantik ${ltTkh(x.mula)}${x.status === 'Tamat' ? ` · <span style="color:#b42318">Tamat ${ltTkh(x.tamat)}</span>` : ''}${st && !st.aktif ? ' · <span style="color:#b42318">rekod staf tidak aktif</span>' : ''}</small>
+        ${!x.idStaf ? `<span class="lt-warn">⚠ Belum dipadankan — staf akan dipautkan automatik bila log masuk, atau <button type="button" class="linkish" onclick="ltcPadanBuka('${esc(x.id)}')">padankan sekarang</button></span><div class="lt-padan hidden" id="ltp_${esc(x.id)}"></div>` : ''}</div>
+      <div class="lt-chips">${chips || '<span class="muted-note">Tiada sijil.</span>'}</div>
+      <div class="lt-act">${x.status !== 'Tamat' ? `<button type="button" class="btn btn-ghost btn-sm" onclick="ltcSijilBuka('${esc(x.id)}')">＋ Sijil</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="ltcTamat('${esc(x.id)}', this)">Tamatkan</button>`
+        : `<button type="button" class="btn btn-ghost btn-sm" onclick="ltcAktif('${esc(x.id)}', this)">Aktifkan semula</button>`}
+        <button type="button" class="ri-del" onclick="ltcPadam('${esc(x.id)}', this)">Padam</button></div>
+    </div>`; }).join('') : `<p class="muted-note">Belum ada ${esc(J.nama || 'lantikan')}. Tekan <b>＋ Tambah</b> atau <b>📥 Import pukal</b>.</p>`;
+}
+function ltcLihat(id){ const s = LTC.d.lantikan.flatMap(x => x.sijil.map(y => Object.assign({ nama: x.nama }, y))).find(y => y.id === id);
+  ltBuka({ coord: true, tajuk: s ? s.jenis + ' — ' + s.nama : 'Sijil', fail: s ? (s.nama + '_' + s.jenis) : '', q: { sijil: id } }); }
+/* cari staf (guna coord_cari) */
+function ltcCari(box, onPick){
+  box.innerHTML = `<input type="search" placeholder="Taip nama staf (min 3 huruf)…" class="lt-cari"><div class="lt-hasil"></div>`;
+  const inp = box.querySelector('input'), out = box.querySelector('.lt-hasil'); let tm = null;
+  inp.addEventListener('input', () => { clearTimeout(tm); const q = inp.value.trim(); if (q.length < 3){ out.innerHTML = ''; return; }
+    tm = setTimeout(async () => { out.innerHTML = '<span class="spinner dark"></span>';
+      try { const d = await apiPost({ type:'coord_cari', pin: STATE.coPin, q });
+        out.innerHTML = (d.hasil || []).length ? d.hasil.map(h => `<button type="button" data-id="${esc(h.id)}" data-n="${esc(h.nama)}">${esc(h.nama)} <small>${esc(h.jabatan)}</small></button>`).join('') : '<span class="muted-note">Tiada padanan.</span>';
+      } catch(e){ out.innerHTML = '<span class="muted-note">Gagal sambung.</span>'; } }, 350); });
+  out.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) onPick({ id: b.dataset.id, nama: b.dataset.n }); });
+  setTimeout(() => inp.focus(), 30);
+}
+function ltcPadanBuka(id){
+  const box = $('ltp_' + id); box.classList.toggle('hidden'); if (box.classList.contains('hidden')) return;
+  ltcCari(box, async s => { try { const d = await apiPost({ type:'coord_lantikan_padan', pin: STATE.coPin, id, idStaf: s.id }); if (!d.ok) return toast(d.error); toast('✓ Dipadankan dengan ' + s.nama); ltcMuat(); } catch(e){ toast('Gagal sambung ke pelayan.'); } });
+}
+async function ltcTamat(id, b){
+  if (b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tekan lagi untuk tamatkan'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Tamatkan'; }, 4000); return; }
+  busy(b, true, '…'); try { const d = await apiPost({ type:'coord_lantikan_tamat', pin: STATE.coPin, id, sebab: 'ditamatkan dalam panel' }); if (!d.ok) toast(d.error); else { toast('Lantikan ditamatkan — rekod & sijil disimpan.'); ltcMuat(); } } catch(e){ toast('Gagal sambung ke pelayan.'); } finally { busy(b, false); }
+}
+async function ltcAktif(id, b){ busy(b, true, '…'); try { const d = await apiPost({ type:'coord_lantikan_tamat', pin: STATE.coPin, id, aktifSemula: true }); if (!d.ok) toast(d.error); else ltcMuat(); } catch(e){ toast('Gagal sambung ke pelayan.'); } finally { busy(b, false); } }
+async function ltcPadam(id, b){
+  if (b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tekan lagi — padam rekod & sijil'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Padam'; }, 4000); return; }
+  busy(b, true, '…'); try { const d = await apiPost({ type:'coord_lantikan_padam', pin: STATE.coPin, id }); if (!d.ok) toast(d.error); else { toast('Dipadam.'); ltcMuat(); } } catch(e){ toast('Gagal sambung ke pelayan.'); } finally { busy(b, false); }
+}
+/* tambah satu */
+let LTADD = null;
+function ltcTambahBuka(){
+  const box = $('ltAdd'); box.classList.toggle('hidden'); if (box.classList.contains('hidden')) return;
+  LTADD = null; $('ltAddPilih').textContent = 'Belum dipilih'; $('ltAddMula').value = ymd(new Date()); msg('ltAddMsg', '');
+  ltcCari($('ltAddCari'), s => { LTADD = s; $('ltAddPilih').innerHTML = '✅ <b>' + esc(s.nama) + '</b>'; $('ltAddCari').querySelector('.lt-hasil').innerHTML = ''; });
+}
+async function ltcTambahSimpan(b){
+  if (!LTADD) return msg('ltAddMsg', 'Sila cari dan pilih staf.', 'err');
+  busy(b, true, 'Menyimpan…');
+  try { const d = await apiPost({ type:'coord_lantikan_simpan', pin: STATE.coPin, lantikan: { idStaf: LTADD.id, nama: LTADD.nama, kod: LTC.kod, jawatan: $('ltAddJaw').value.trim(), mula: $('ltAddMula').value, rujukan: $('ltAddRuj').value.trim() } });
+    if (!d.ok) return msg('ltAddMsg', esc(d.error), 'err');
+    msg('ltAddMsg', d.wujud ? 'Staf ini sudah dalam senarai — maklumat dikemas kini.' : '✓ Ditambah.', 'ok'); $('ltAdd').classList.add('hidden'); ltcMuat();
+  } catch(e){ msg('ltAddMsg', '⚠ Gagal sambung ke pelayan.', 'err'); } finally { busy(b, false); }
+}
+/* muat naik sijil satu */
+function ltcSijilBuka(id){
+  const x = LTC.d.lantikan.find(y => y.id === id), J = ltcJenis(); if (!x) return;
+  $('mLtSijil').dataset.id = id; $('ltsNama').textContent = (x.staf ? x.staf.nama : x.nama);
+  $('ltsJenis').innerHTML = J.wajib.map(w => `<option>${esc(w)}</option>`).join('') + '<option value="__lain">Lain-lain (tulis sendiri)…</option>';
+  const kurang = J.wajib.find(w => !x.sijil.some(s => s.jenis === w)); if (kurang) $('ltsJenis').value = kurang;
+  $('ltsLain').value = ''; $('ltsLainW').classList.add('hidden'); $('ltsTajuk').value = ''; $('ltsTarikh').value = ''; $('ltsLuput').value = ''; $('ltsFail').value = ''; msg('ltsMsg', '');
+  $('mLtSijil').classList.remove('hidden');
+}
+async function ltcSijilSimpan(b){
+  const id = $('mLtSijil').dataset.id, f = $('ltsFail').files[0];
+  const jenis = $('ltsJenis').value === '__lain' ? $('ltsLain').value.trim() : $('ltsJenis').value;
+  if (!jenis) return msg('ltsMsg', 'Sila tulis jenis sijil.', 'err');
+  if (!f) return msg('ltsMsg', 'Sila pilih fail sijil (PDF / JPG / PNG).', 'err');
+  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)) return msg('ltsMsg', 'Hanya PDF, JPG, PNG atau WEBP.', 'err');
+  if (f.size > 8 * 1024 * 1024) return msg('ltsMsg', 'Saiz fail melebihi 8 MB.', 'err');
+  busy(b, true, 'Memuat naik…');
+  try {
+    let thumb = ''; try { thumb = await janaThumbnail(f); } catch(e){}
+    const d = await apiPost({ type:'coord_lantikan_sijil', pin: STATE.coPin, lantikan: id, jenis, tajuk: $('ltsTajuk').value.trim(), tarikh: $('ltsTarikh').value, luput: $('ltsLuput').value, mime: f.type, data: await bacaBase64(f), thumb, ganti: true });
+    if (!d.ok) return msg('ltsMsg', esc(d.error), 'err');
+    $('mLtSijil').classList.add('hidden'); toast('✓ Sijil disimpan'); ltcMuat();
+  } catch(e){ msg('ltsMsg', '⚠ Gagal memuat naik. Cuba lagi.', 'err'); } finally { busy(b, false); }
+}
+async function ltcMemo(inp){
+  const f = inp.files[0]; if (!f) return;
+  if (!/^(application\/pdf|image\/(jpeg|png))$/.test(f.type) || f.size > 8 * 1024 * 1024) { inp.value = ''; return toast('Memo mesti PDF/JPG/PNG, maksimum 8 MB.'); }
+  toast('Memuat naik memo…');
+  try { const d = await apiPost({ type:'coord_lantikan_memo', pin: STATE.coPin, kod: LTC.kod, mime: f.type, data: await bacaBase64(f) }); if (!d.ok) toast(d.error); else { toast('✓ Memo disimpan — staf boleh lihat di dashboard mereka.'); ltcMuat(); } }
+  catch(e){ toast('Gagal sambung ke pelayan.'); } finally { inp.value = ''; }
+}
+/* ---------- import pukal: Excel + fail sijil ---------- */
+const LTI = { baris: [], fail: {}, padan: {} };
+function ltiNormFail(n){ return String(n || '').trim().toLowerCase(); }
+function ltiTkh(v){
+  if (v instanceof Date && !isNaN(v)) return ymd(v);
+  const s = String(v || '').trim(); let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  return '';
+}
+async function ltiExcel(inp){
+  const f = inp.files[0]; if (!f) return;
+  try {
+    await muatSkrip(LIB.xlsx);
+    const wb = XLSX.read(await f.arrayBuffer(), { type:'array', cellDates:true }), ws = wb.Sheets[wb.SheetNames.find(n => /import|lantikan/i.test(n)) || wb.SheetNames[0]];
+    const R = XLSX.utils.sheet_to_json(ws, { defval:'' }), g = (r, k) => { const kk = Object.keys(r).find(x => x.trim().toLowerCase() === k.toLowerCase()); return kk ? r[kk] : ''; };
+    LTI.baris = R.map(r => ({ nama: String(g(r, 'Nama')).trim(), jawatan: String(g(r, 'Jawatan')).trim(), kod: String(g(r, 'Kod Lantikan')).trim() || LTC.kod, mula: ltiTkh(g(r, 'Tarikh Mula')), rujukan: String(g(r, 'No Rujukan')).trim(),
+      jenis: String(g(r, 'Jenis Sijil')).trim(), tajuk: String(g(r, 'Tajuk Sijil')).trim(), tarikh: ltiTkh(g(r, 'Tarikh Sijil')), luput: ltiTkh(g(r, 'Tarikh Luput')), fail: String(g(r, 'Nama Fail')).trim() })).filter(x => x.nama);
+    if (!LTI.baris.length) return msg('ltiMsg', 'Tiada baris dijumpai. Pastikan lajur "Nama" wujud.', 'err');
+    msg('ltiMsg', '');
+    const nama = [...new Set(LTI.baris.map(x => x.nama))];
+    const d = await apiPost({ type:'coord_lantikan_semak', pin: STATE.coPin, nama }); LTI.padan = {}; (d.padan || []).forEach(p => { LTI.padan[p.nama] = p.staf; });
+    ltiLukis();
+  } catch(e){ msg('ltiMsg', '⚠ Fail Excel tidak dapat dibaca: ' + esc(e.message), 'err'); }
+}
+function ltiFail(inp){ LTI.fail = {}; [...inp.files].forEach(f => { LTI.fail[ltiNormFail(f.name)] = f; }); ltiLukis(); }
+function ltiKump(){ const G = {}; LTI.baris.forEach(x => { const k = x.kod + '|' + x.nama; (G[k] = G[k] || { nama: x.nama, jawatan: x.jawatan, kod: x.kod, mula: x.mula, rujukan: x.rujukan, sijil: [] }); if (x.jenis) G[k].sijil.push(x); }); return Object.values(G); }
+function ltiLukis(){
+  const G = ltiKump(); if (!G.length){ $('ltiPrev').innerHTML = ''; return; }
+  const nFail = Object.keys(LTI.fail).length, memo = Object.keys(LTI.fail).find(n => /^memo/i.test(n));
+  let ada = 0, tiada = 0; G.forEach(g => g.sijil.forEach(s => { if (s.fail && LTI.fail[ltiNormFail(s.fail)]) ada++; else tiada++; }));
+  $('ltiPrev').innerHTML = `<p class="co-p" style="margin:8px 0"><b>${G.length}</b> staf · <b>${G.reduce((a, g) => a + g.sijil.length, 0)}</b> sijil dalam Excel · <b>${nFail}</b> fail dipilih${memo ? ' (termasuk memo)' : ''} · <span style="color:#0b8a63">${ada} fail dijumpai</span>${tiada ? ` · <span style="color:#b7791f">${tiada} belum dijumpai</span>` : ''} · ${G.filter(g => LTI.padan[g.nama]).length}/${G.length} nama sepadan dengan rekod staf</p>
+    <div class="ol-tbl" style="max-height:340px;overflow:auto"><table><thead><tr><th>#</th><th>Nama (memo)</th><th>Rekod staf</th><th>Sijil</th></tr></thead><tbody>${G.map((g, i) => `<tr><td>${i + 1}</td><td><b>${esc(g.nama)}</b><small>${esc(g.jawatan)}</small></td>
+      <td>${LTI.padan[g.nama] ? `✅ ${esc(LTI.padan[g.nama].nama)}<small>${esc(LTI.padan[g.nama].jabatan)}</small>` : '<span style="color:#b7791f">⚠ Belum dijumpai — dipautkan bila staf log masuk</span>'}</td>
+      <td>${g.sijil.map(s => `${s.fail && LTI.fail[ltiNormFail(s.fail)] ? '✅' : nFail ? '❌' : '•'} ${esc(s.jenis)}${s.tarikh ? ' · ' + ltTkh(s.tarikh) : ''}`).join('<br>') || '<span class="muted-note">tiada sijil</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  $('ltiMula').disabled = false;
+}
+async function ltiMula(b){
+  const G = ltiKump(); if (!G.length) return;
+  busy(b, true, 'Mengimport…'); const log = $('ltiLog'), bar = $('ltiBar').querySelector('span'); $('ltiBar').classList.remove('hidden'); log.innerHTML = '';
+  const tulis = (t, c) => { log.insertAdjacentHTML('beforeend', `<div class="${c || ''}">${t}</div>`); log.scrollTop = log.scrollHeight; };
+  const jum = G.length + G.reduce((a, g) => a + g.sijil.length, 0) + 1; let n = 0, okS = 0, okF = 0, gagal = 0;
+  const maju = () => { n++; bar.style.width = Math.round(n / jum * 100) + '%'; };
+  try {
+    const memoN = Object.keys(LTI.fail).find(x => /^memo/i.test(x));
+    if (memoN){ const f = LTI.fail[memoN]; try { const d = await apiPost({ type:'coord_lantikan_memo', pin: STATE.coPin, kod: G[0].kod, mime: f.type || 'application/pdf', data: await bacaBase64(f) }); tulis(d.ok ? '📜 Memo lantikan disimpan' : '⚠ Memo: ' + esc(d.error), d.ok ? '' : 'x'); } catch(e){ tulis('⚠ Memo gagal', 'x'); } }
+    maju();
+    for (const g of G){
+      let d; try { d = await apiPost({ type:'coord_lantikan_simpan', pin: STATE.coPin, lantikan: { nama: g.nama, jawatan: g.jawatan, kod: g.kod, mula: g.mula, rujukan: g.rujukan } }); } catch(e){ d = { ok:false, error:'sambungan gagal' }; }
+      maju();
+      if (!d.ok){ gagal++; tulis(`❌ ${esc(g.nama)}: ${esc(d.error)}`, 'x'); g.sijil.forEach(maju); continue; }
+      okS++; tulis(`✅ ${esc(g.nama)}${d.idStaf ? '' : ' <small>(belum dipadankan)</small>'}`);
+      for (const s of g.sijil){
+        const f = s.fail ? LTI.fail[ltiNormFail(s.fail)] : null;
+        if (!f){ tulis(`&nbsp;&nbsp;⚠ ${esc(s.jenis)} — fail "${esc(s.fail || '-')}" tidak dipilih`, 'w'); maju(); continue; }
+        try {
+          let thumb = ''; try { thumb = await janaThumbnail(f); } catch(e){}
+          const mime = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : /\.png$/i.test(f.name) ? 'image/png' : 'image/jpeg');
+          const r = await apiPost({ type:'coord_lantikan_sijil', pin: STATE.coPin, lantikan: d.id, jenis: s.jenis, tajuk: s.tajuk, tarikh: s.tarikh, luput: s.luput, mime, data: await bacaBase64(f), thumb });
+          if (r.ok){ okF++; tulis(`&nbsp;&nbsp;📄 ${esc(s.jenis)}${r.wujud ? ' (sudah ada — dilangkau)' : ''}`); } else { gagal++; tulis(`&nbsp;&nbsp;❌ ${esc(s.jenis)}: ${esc(r.error)}`, 'x'); }
+        } catch(e){ gagal++; tulis(`&nbsp;&nbsp;❌ ${esc(s.jenis)}: gagal memuat naik`, 'x'); }
+        maju();
+      }
+    }
+    tulis(`<b>Selesai: ${okS} staf, ${okF} sijil${gagal ? `, ${gagal} gagal (boleh tekan Mula import sekali lagi — yang sudah berjaya tidak diulang)` : ''}.</b>`);
+    ltcMuat();
+  } finally { busy(b, false); bar.style.width = '100%'; }
+}
+/* ---------- eksport senarai ---------- */
+function ltcBarisEks(){
+  const J = ltcJenis(), L = LTC.d.lantikan.filter(x => x.kod === LTC.kod && (LTC.tamat || x.status !== 'Tamat')).sort((a, b) => a.nama.localeCompare(b.nama));
+  return { J, L, head: ['Bil', 'Nama', 'Jawatan', 'Jabatan / Unit', 'Tarikh Lantikan', 'Status'].concat(J.wajib),
+    rows: L.map((x, i) => [i + 1, x.staf ? x.staf.nama : x.nama, x.jawatan || (x.staf && x.staf.jawatan) || '', x.staf ? (x.staf.jabatan || '') + (x.staf.unit ? ' / ' + x.staf.unit : '') : '(belum dipadankan)', ltTkh(x.mula), x.status === 'Tamat' ? 'Tamat ' + ltTkh(x.tamat) : 'Aktif']
+      .concat(J.wajib.map(w => { const s = x.sijil.find(y => y.jenis === w); return s ? '✓ ' + (s.tarikh ? ltTkh(s.tarikh) : 'ada') : '—'; }))) };
+}
+async function ltcXlsx(b){
+  if (!LTC.d) return; busy(b, true, '…');
+  try { await muatSkrip(LIB.xlsx); const E = ltcBarisEks(), wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([[E.J.nama], ['Unit Kawalan Infeksi, Hospital Tengku Permaisuri Norashikin, Kajang · Dijana ' + ltTkh(ymd(new Date()))], [], E.head].concat(E.rows));
+    ws['!cols'] = [5, 38, 26, 30, 15, 16].concat(E.J.wajib.map(() => 24)).map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, 'Senarai');
+    await simpanFail('Senarai_' + E.J.kod + '_' + ymd(new Date()) + '.xlsx', new Blob([XLSX.write(wb, { bookType:'xlsx', type:'array' })], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  } catch(e){ toast('Gagal menjana Excel: ' + e.message); } finally { busy(b, false); }
+}
+async function ltcPdf(b){
+  if (!LTC.d) return; busy(b, true, '…');
+  try { await muatSkrip(LIB.jspdf); await muatSkrip(LIB.autotable); const E = ltcBarisEks(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4', orientation:'landscape' }), H = doc.internal.pageSize.getHeight();
+    const bersih = v => String(v).replace('✓', 'Ada:').replace('—', '-').replace(/·/g, '-');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text(bersih(E.J.nama), 14, 15);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70); doc.text('Unit Kawalan Infeksi, Hospital Tengku Permaisuri Norashikin, Kajang  |  Dijana ' + ltTkh(ymd(new Date())) + '  |  ' + E.L.filter(x => x.status !== 'Tamat').length + ' aktif', 14, 21); doc.setTextColor(0);
+    doc.autoTable({ startY: 26, head: [E.head.map(bersih)], body: E.rows.map(r => r.map(bersih)), theme:'grid', styles:{ fontSize:8.5, cellPadding:1.8 }, headStyles:{ fillColor:[11,138,99] }, columnStyles:{ 0:{ cellWidth:10, halign:'center' } } });
+    const n = doc.internal.getNumberOfPages(); for (let i = 1; i <= n; i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text('Portal Latihan Kawalan Infeksi HTPN  ·  halaman ' + i + ' / ' + n, 14, H - 6); }
+    await simpanFail('Senarai_' + E.J.kod + '_' + ymd(new Date()) + '.pdf', doc.output('blob'));
+  } catch(e){ toast('Gagal menjana PDF: ' + e.message); } finally { busy(b, false); }
+}
+/* ---------- ikat butang ---------- */
+$('ltJenis').addEventListener('change', () => { LTC.kod = $('ltJenis').value; ltcLukis(); });
+$('ltTamat').addEventListener('change', () => { LTC.tamat = $('ltTamat').checked; ltcLukis(); });
+$('ltsJenis').addEventListener('change', () => $('ltsLainW').classList.toggle('hidden', $('ltsJenis').value !== '__lain'));
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('mLtFail').classList.contains('hidden')) ltTutupFail(); if (!$('mLtSijil').classList.contains('hidden')) $('mLtSijil').classList.add('hidden'); });
+(function(){
+  const asalTab = coTab;
+  coTab = function(id){ const r = asalTab.apply(this, arguments); if (id === 'sec-lantikan' && STATE.coPin && STATE.coRole !== 'liaison') ltcMuat(); return r; };
 })();
 </script>
 
