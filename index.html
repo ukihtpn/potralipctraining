@@ -1725,6 +1725,27 @@
 .lt-log:empty{ display:none; } .lt-log .x{ color:#b42318; } .lt-log .w{ color:#b7791f; }
 .lt-prog{ height:8px; background:#e3eef9; border-radius:6px; overflow:hidden; margin-top:8px; } .lt-prog span{ display:block; height:100%; width:0; background:#0b8a63; transition:width .3s; }
 </style>
+<style id="css-notis">
+.np-list{ margin:0; padding-left:18px; font-size:13px; line-height:1.55; color:#22324a; } .np-list li{ margin:3px 0; } .np-list b{ color:#0f2f5c; }
+.np-box{ background:#f5f9fe; border:1.5px solid #d6e8f8; border-radius:12px; padding:10px 12px; margin-top:14px; }
+.np-box > p{ margin:0 0 6px; font-weight:800; color:#0f2f5c; font-size:13.5px; }
+.np-chk{ display:flex; gap:8px; align-items:flex-start; margin-top:10px; font-size:13px; font-weight:700; color:#0f2f5c; cursor:pointer; } .np-chk input{ margin-top:2px; width:18px; height:18px; flex:0 0 auto; }
+#mNotis .sheet{ max-width:520px; padding:0; overflow:hidden; }
+.np-hd{ background:linear-gradient(135deg,#0f2f5c,#1576d1); color:#fff; padding:18px 20px 16px; border-bottom:4px solid #f5a623; }
+.np-hd small{ display:block; font-size:11px; font-weight:800; letter-spacing:.6px; color:#ffd27a; } .np-hd h3{ margin:4px 0 2px; font-size:19px; } .np-hd p{ margin:0; font-size:12.5px; opacity:.9; }
+.np-bd{ padding:14px 20px 18px; }
+.fb-intro{ font-size:13px; line-height:1.55; color:#3a5677; background:#f3f8fe; border-radius:12px; padding:10px 12px; margin:6px 0 4px; }
+.fb-nota{ display:block; margin-top:3px; font-size:11.5px !important; color:#1576d1 !important; font-weight:700; }
+.mbp-q{ margin:14px 0; } .mbp-q > b{ display:block; color:#0f2f5c; font-size:13.5px; } .mbp-q > small{ display:block; color:#5b6b7f; font-size:12px; margin-top:2px; }
+.mbp-ends{ display:flex; justify-content:space-between; font-size:11px; color:#7a8a9a; margin:6px 0 4px; }
+.mbp-scale{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.mbp-scale button{ font:inherit; font-weight:800; font-size:15px; padding:10px 0; border:1.5px solid #d6e2ee; background:#f7f9fc; border-radius:8px; cursor:pointer; color:#17314f; }
+.mbp-scale button:hover{ background:#eaf2fb; } .mbp-scale button.on{ background:#0b5cad; border-color:#0b5cad; color:#fff; }
+.mbp-chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.mbp-chips button{ font:inherit; font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:20px; border:1.5px solid #d6e2ee; background:#f7f9fc; cursor:pointer; color:#17314f; } .mbp-chips button.on{ background:#0b5cad; border-color:#0b5cad; color:#fff; }
+.mbp-q textarea{ width:100%; box-sizing:border-box; margin-top:6px; border:1.5px solid #d6e2ee; border-radius:8px; padding:8px 10px; font:inherit; }
+#mbpDone{ text-align:center; padding:26px 10px; } #mbpDone .big{ font-size:44px; }
+</style>
 </head>
 <body>
 <div class="lang-sw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="ms" class="on">BM</button><button type="button" data-lang="en">EN</button></div>
@@ -1808,6 +1829,8 @@
       <div class="field hidden" id="dInstWrap"><label for="dInst">Institusi / Universiti / Kolej</label><input id="dInst" placeholder="cth: Kolej Kejururawatan …"></div>
       <div class="field hidden" id="dTamatWrap"><label for="dTamat">Tarikh tamat attachment (jika tahu)</label><input id="dTamat" type="date"><div class="hint">Pelajar attachment tidak dikira dalam statistik EPSA jabatan.</div></div>
       <div class="field"><label for="dEmel">Emel</label><input id="dEmel" type="email" autocomplete="email" name="emel-daftar" placeholder="cth: nama@moh.gov.my"></div>
+      <div class="np-box" data-noi18n><p>🔒 Notis Privasi</p><div id="dNotisIsi"></div>
+        <label class="np-chk"><input type="checkbox" id="dSetuju"><span id="dSetujuTeks">Saya telah membaca dan bersetuju data saya disimpan dan digunakan untuk tujuan di atas.</span></label></div>
       <button class="btn btn-primary btn-block" id="btnDaftar" style="margin-top:18px;">Hantar Pendaftaran</button>
       <div class="msg" id="daftarMsg"></div>
     </div>
@@ -2130,6 +2153,7 @@
           <p class="cn-h">Menu Utama</p>
           <a href="#sec-ljab" class="only-li" data-g="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard Jabatan</span></a>
           <a href="#sec-dash" class="only-uki" data-g="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a>
+          <a href="#sec-mbp" data-g="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Maklum Balas Sistem</span></a>
           <p class="cn-h">Staf</p>
           <a href="#sec-staf" data-g="staf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Senarai Staf</span></a>
           <a href="#sec-baru" data-g="staf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg><span>Pendaftaran Baru</span> <b id="navBaru">0</b></a>
@@ -2143,7 +2167,7 @@
           <a href="#sec-tanding" data-g="latih"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Mod Pertandingan</span></a>
           <p class="cn-h only-uki">Laporan</p>
           <a href="#sec-lap" data-g="lap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Jana Laporan</span></a>
-          <a href="#sec-fb" data-g="lap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.8 8.8 0 0 1-4-.9L3 21l1.9-5A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Maklum Balas</span> <b id="navFb" class="hidden">0</b></a>
+          <a href="#sec-fb" data-g="lap" class="only-uki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.8 8.8 0 0 1-4-.9L3 21l1.9-5A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Maklum Balas Staf</span> <b id="navFb" class="hidden">0</b></a>
           <p class="cn-h only-uki">Lain-lain</p>
           <a href="#sec-liaison" class="only-uki" data-g="lain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Liaison Jabatan</span></a>
         </nav>
@@ -2154,6 +2178,19 @@
           <button type="button" data-g="lap" class="only-uki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Laporan</span><b class="hidden" id="botLap"></b></button>
           <button type="button" data-g="lain" class="only-uki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg><span>Lain-lain</span></button>
         </nav>
+
+        <!-- MAKLUM BALAS SISTEM (Koordinator & Liaison) -->
+        <section class="co-sec" id="sec-mbp">
+          <h3 class="co-h">📝 Maklum Balas Sistem</h3>
+          <div class="co-box"><div id="mbpForm"></div>
+            <div id="mbpDone" class="hidden"><div class="big">🙏</div><b>Terima kasih atas maklum balas anda!</b><p class="co-p">Maklum balas anda membantu penambahbaikan sistem dan persediaan replikasi ke hospital lain.</p>
+              <button class="btn btn-ghost btn-sm" type="button" onclick="mbpBorang()">Hantar maklum balas lain</button></div></div>
+          <div class="only-uki" style="margin-top:16px">
+            <div class="lt-bar"><h3 class="co-h" style="margin:0">📊 Ringkasan (Koordinator UKI sahaja)</h3><span class="grow"></span><button class="btn btn-ghost btn-sm" type="button" onclick="mbpXlsx(this)">⬇ Excel</button></div>
+            <p class="co-p">Disimpan dalam tab <b>Maklum_Balas_Pentadbir</b>. Liaison hanya nampak borang di atas.</p>
+            <div id="mbpRingkas"></div>
+          </div>
+        </section>
 
         <!-- 1. PENDAFTARAN BARU -->
         <section class="co-sec" id="sec-baru">
@@ -2546,24 +2583,25 @@
 </div>
 
 <!-- ============ MODAL MAKLUM BALAS ============ -->
+<div class="modal hidden" id="mNotis" data-noi18n>
+  <div class="sheet">
+    <div class="np-hd"><small>PORTAL LATIHAN KAWALAN INFEKSI · HTPN</small><h3 id="npTajuk">Notis Privasi</h3><p id="npSub"></p></div>
+    <div class="np-bd">
+      <div id="npIsi"></div>
+      <label class="np-chk"><input type="checkbox" id="npChk"><span id="npChkT"></span></label>
+      <button class="btn btn-primary btn-block" id="npOk" type="button" disabled style="margin-top:14px" onclick="notisSetuju(this)">Setuju &amp; teruskan</button>
+      <button class="btn btn-ghost btn-block" id="npTidak" type="button" style="margin-top:8px" onclick="notisTidak()">Tidak setuju — log keluar</button>
+      <div class="msg" id="npMsg"></div>
+    </div>
+  </div>
+</div>
 <div class="modal hidden" id="mFeedback">
   <div class="sheet fb-sheet">
     <button class="x" onclick="tutupMaklumBalas()" aria-label="Tutup">✕</button>
     <span class="pill">💬 Maklum Balas</span>
     <p class="panel-title" style="margin-top:8px;">Bantu kami tambah baik portal ini</p>
     <p class="panel-sub">Ambil masa kurang 1 minit. Terima kasih! 🙏</p>
-    <div id="fbForm">
-      <div class="fb-q"><b>1. Secara keseluruhan, berapa bintang untuk Portal Latihan IPC?</b><div class="fb-stars" data-q="q1"></div></div>
-      <div class="fb-q"><b>2. Portal ini mudah digunakan.</b><div class="fb-scale" data-q="q2"></div></div>
-      <div class="fb-q"><b>3. Permainan IPC GO! membantu saya faham amalan kawalan infeksi.</b><div class="fb-scale" data-q="q3"></div></div>
-      <div class="fb-q"><b>4. Bahagian yang paling berguna <small>(boleh pilih lebih dari satu)</small></b>
-        <div class="fb-chips" id="fbChips"></div></div>
-      <div class="fb-q"><b>5. Cadangan penambahbaikan <small>(pilihan)</small></b>
-        <textarea id="fbKomen" rows="3" maxlength="800" placeholder="Apa yang boleh kami perbaiki?"></textarea></div>
-      <label class="fb-anon"><input type="checkbox" id="fbAnon"> Hantar tanpa nama</label>
-      <button class="btn btn-primary btn-block" id="bFbSend" style="margin-top:12px;" disabled>Hantar Maklum Balas</button>
-      <div class="msg" id="fbMsg"></div>
-    </div>
+    <div id="fbForm" data-noi18n><div id="fbChips"></div><textarea id="fbKomen" hidden></textarea><input type="checkbox" id="fbAnon" hidden><button id="bFbSend" hidden></button><div id="fbMsg"></div></div>
     <div id="fbDone" class="hidden fb-done"><div class="big">🎉</div><b>Terima kasih atas maklum balas anda!</b><p>Maklum balas anda membantu UKI menambah baik latihan kawalan infeksi.</p>
       <button class="btn btn-ghost" onclick="tutupMaklumBalas()">Tutup</button></div>
   </div>
@@ -5791,7 +5829,7 @@ function rkLukisHadir(){
 function rkSkorHTML(y){
   if (!y || (!y.pre && !y.post)) return '';
   const p = (b, n) => n ? Math.round(b / n * 100) : 0;
-  return `<div class="rk-sc" style="margin-top:8px"><div class="rk-row" style="font-size:13px;font-weight:800;color:var(--rk-d)"><span>Pre-test</span><span>${y.pre ? y.preB + ' / ' + y.preN : '—'}</span></div><div class="rk-bar"><b style="width:${p(y.preB, y.preN)}%;background:#8fb3d9"></b></div>
+  return `<div class="rk-sc" style="margin-top:8px"><div class="rk-row" style="font-size:13px;font-weight:800;color:var(--rk-d)"><span>Pre-test</span><span>${y.pre ? (y.preB == null ? '✓ Selesai' : y.preB + ' / ' + y.preN) : '—'}</span></div><div class="rk-bar"><b style="width:${y.preB == null ? 0 : p(y.preB, y.preN)}%;background:#8fb3d9"></b></div>
     <div class="rk-row" style="font-size:13px;font-weight:800;color:var(--rk-d)"><span>Post-test</span><span>${y.post ? y.postB + ' / ' + y.postN : '—'}</span></div><div class="rk-bar"><b style="width:${p(y.postB, y.postN)}%;background:#0b7a52"></b></div></div>`;
 }
 async function rkHadir(sesi, btn){
@@ -5915,7 +5953,7 @@ function rkLukisRekod(){
       bawah = '<p class="rk-meta" style="margin:8px 0 0">📋 Daripada senarai kehadiran UKI. Sijil asal telah dihantar melalui emel.</p>';
     } else if (x.jenis === 'Peserta'){
       chip = x.sijil ? '<span class="rk-chip g">HADIR</span>' : '<span class="rk-chip y">BELUM LENGKAP</span>';
-      bawah = `<div class="rk-row" style="margin-top:10px"><div class="rk-pp">${x.pre != null ? `<span>Pre ${x.pre}%</span>` : '<span>Pre —</span>'}<span aria-hidden="true">→</span>${x.post != null ? `<span class="g">Post ${x.post}%</span>` : '<span>Post —</span>'}</div>
+      bawah = `<div class="rk-row" style="margin-top:10px"><div class="rk-pp">${x.pre != null ? `<span>Pre ${x.pre === -1 ? '✓' : x.pre + '%'}</span>` : '<span>Pre —</span>'}<span aria-hidden="true">→</span>${x.post != null ? `<span class="g">Post ${x.post}%</span>` : '<span>Post —</span>'}</div>
         ${x.sijil ? `<button class="rk-b y sm" type="button" onclick="rkMuatTurunSijil('${esc(x.sijil)}', this)">e-Cert</button>` : x.fasa !== 'tutup' || !x.mb ? `<button class="rk-b o sm" type="button" onclick="RKS.tab='hadir';rkTabUI();rkMuat()">Sambung</button>` : ''}</div>`;
     } else if (x.jenis === 'Orientasi'){ chip = '<span class="rk-chip g">LENGKAP</span>'; }
     else {
@@ -5939,7 +5977,7 @@ async function rkTranskrip(btn){
       .forEach((r, i) => { doc.setFont('helvetica', 'bold'); doc.text(r[0], 14, 40 + i * 6); doc.setFont('helvetica', 'normal'); doc.text(': ' + r[1], 44, 40 + i * 6); });
     doc.autoTable({ startY: 72, head:[['Bil', 'Kursus / Program', 'Tarikh', 'Peranan', 'Jam', 'Pre -> Post', 'No. Sijil']],
       body: L.map((x, i) => [i + 1, x.nama, rkTarikhBM(x.hariHadir || x.hari), x.jenis === 'Peserta' ? 'Peserta' : x.jenis === 'AJK' ? 'AJK (' + (x.peranan || '') + ')' : x.jenis === 'Penceramah' ? 'Penceramah' : 'Peserta',
-        x.jam || '', x.jenis === 'Peserta' && !x.import ? (x.pre != null ? x.pre + '%' : '-') + ' -> ' + (x.post != null ? x.post + '%' : '-') : '', x.sijil || '']),
+        x.jam || '', x.jenis === 'Peserta' && !x.import ? (x.pre != null ? (x.pre === -1 ? 'selesai' : x.pre + '%') : '-') + ' -> ' + (x.post != null ? x.post + '%' : '-') : '', x.sijil || '']),
       styles:{ fontSize:8.5, cellPadding:2 }, headStyles:{ fillColor:[21,118,209] }, columnStyles:{ 0:{ cellWidth:9 }, 4:{ cellWidth:10 } } });
     const y = doc.lastAutoTable.finalY + 8, jam = L.reduce((a, x) => a + (x.jam || 0), 0);
     doc.setFontSize(10); doc.text(`Jumlah: ${L.filter(x => x.jenis === 'Peserta').length} kursus dihadiri, ${jam} jam latihan`, 14, y);
@@ -7076,7 +7114,7 @@ function orPanelRender(){
     h += '<div class="or-step ok">✅ ' + orT('Kehadiran direkod', 'Attendance recorded') + ' ' + esc(s.masaHadir) + (s.lewat ? ' · ' + orT('lewat', 'late') : '') + '</div>';
     if (!s.pre) h += '<button class="btn btn-primary btn-block" onclick="orMula(\'pre\', this)">📝 ' + orT('Mula pre-test', 'Start pre-test') + '</button>';
     else {
-      h += '<div class="or-step ok">✅ Pre-test: ' + s.pre.betul + '/' + s.pre.jumlah + '</div>';
+      h += '<div class="or-step ok">✅ ' + (s.pre.sorok ? orT('Pre-test selesai', 'Pre-test completed') : 'Pre-test: ' + s.pre.betul + '/' + s.pre.jumlah) + '</div>';
       if (!s.post){
         if (s.postBolehKini) h += '<button class="btn btn-primary btn-block" onclick="orMula(\'post\', this)">📝 ' + orT('Mula post-test', 'Start post-test') + '</button>';
         else {
@@ -7140,16 +7178,16 @@ async function orHantar(btn){
     const d = await apiPost({ type: 'orientasi_jawab', id: STATE.profil.id, jenis: T.jenis, jawapan: T.jaw });
     if (!d || d.ok === false) return ralat((d && d.error) || orT('Gagal menghantar. Cuba lagi.', 'Could not submit. Please try again.'));
     T.hasil = d; T.fasa = 'hasil';
-    if (T.jenis === 'pre' && OU.s){ OU.s.pre = { betul: d.betul, jumlah: d.jumlah }; OU.at = Date.now(); }
+    if (T.jenis === 'pre' && OU.s){ OU.s.pre = d.sorok ? { sorok: true, jumlah: d.jumlah } : { betul: d.betul, jumlah: d.jumlah }; OU.at = Date.now(); }
     if (T.jenis === 'post' && STATE.profil && STATE.profil.orientasi) STATE.profil.orientasi.status = 'Hadir';
     orTRender(); document.getElementById('orTest').scrollTop = 0;
   } catch(e){ ralat(orT('Sambungan gagal. Cuba lagi.', 'Connection failed. Please try again.')); }
 }
 function orTHasil(){
   const T = OU.t, d = T.hasil, L = orBhs(), n = d.jumlah;
-  let h = '<div class="ot-head"><b>' + (T.jenis === 'pre' ? 'Pre-test' : 'Post-test') + '</b></div><div class="ot-skor">' + d.betul + ' / ' + n + '</div>';
+  let h = '<div class="ot-head"><b>' + (T.jenis === 'pre' ? 'Pre-test' : 'Post-test') + '</b></div><div class="ot-skor">' + (d.sorok ? '✅' : d.betul + ' / ' + n) + '</div>';
   if (T.jenis === 'pre'){
-    h += '<p class="muted-note" style="text-align:center">' + orT('Pre-test selesai. Sila ikuti sesi orientasi. Jawapan dan penerangan dipaparkan selepas post-test.', 'Pre-test complete. Please follow the orientation session. Answers and explanations are shown after the post-test.') + '</p>';
+    h += '<p class="muted-note" style="text-align:center">' + (d.sorok ? orT('Pre-test selesai. Terima kasih! Sila ikuti sesi orientasi. Markah, jawapan dan penerangan akan dipaparkan selepas post-test.', 'Pre-test complete. Thank you! Please follow the orientation session. Your score, answers and explanations will be shown after the post-test.') : orT('Pre-test selesai. Sila ikuti sesi orientasi. Jawapan dan penerangan dipaparkan selepas post-test.', 'Pre-test complete. Please follow the orientation session. Answers and explanations are shown after the post-test.')) + '</p>';
   } else {
     if (d.pre) h += '<p style="text-align:center;margin:0 0 8px"><b>Pre-test ' + d.pre.betul + '/' + d.pre.jumlah + '</b> → <b>Post-test ' + d.betul + '/' + n + '</b></p>';
     h += '<div class="msg ok">✅ ' + orT('Orientasi anda telah direkodkan lengkap. Terima kasih!', 'Your orientation has been recorded as complete. Thank you!') + '</div>';
@@ -7774,6 +7812,216 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 (function(){
   const asalTab = coTab;
   coTab = function(id){ const r = asalTab.apply(this, arguments); if (id === 'sec-lantikan' && STATE.coPin && STATE.coRole !== 'liaison') ltcMuat(); return r; };
+})();
+</script>
+
+<script>
+/* ===================== NOTIS PRIVASI · MARKAH PRE-TEST · MAKLUM BALAS (STAF & PENTADBIR) ===================== */
+function nT(ms, en){ return typeof orT === 'function' ? orT(ms, en) : ms; }
+/* ---------- Notis privasi ---------- */
+function notisIsiHTML(){
+  return `<ul class="np-list">
+    <li><b>${nT('Tujuan', 'Purpose')}:</b> ${nT('Menyimpan rekod latihan kawalan infeksi anda sepanjang perkhidmatan di HTPN.', 'To keep a record of your infection control training throughout your service at HTPN.')}</li>
+    <li><b>${nT('Data disimpan', 'Data kept')}:</b> ${nT('Nama, No. K/P, no. telefon, emel, jabatan, rekod latihan dan sijil.', 'Name, IC No., phone no., email, department, training records and certificates.')}</li>
+    <li><b>${nT('Akses', 'Access')}:</b> ${nT('Unit Kawalan Infeksi (UKI) dan liaison jabatan anda, untuk pemantauan latihan sahaja. Tidak dikongsi kepada pihak luar.', 'The Infection Control Unit (UKI) and your department liaison, for training monitoring only. Not shared with outside parties.')}</li>
+    <li><b>${nT('Tempoh simpanan', 'Retention')}:</b> ${nT('Sepanjang perkhidmatan anda dan 3 tahun selepas bertukar, atau mengikut arahan simpanan rekod hospital.', 'Throughout your service and 3 years after transfer, or as required by hospital records retention rules.')}</li>
+    <li><b>${nT('Hak anda', 'Your rights')}:</b> ${nT('Semak atau betulkan data anda melalui UKI (ext. 1153).', 'Check or correct your data through UKI (ext. 1153).')}</li>
+  </ul>`;
+}
+function notisLukisDaftar(){ const el = $('dNotisIsi'); if (el) el.innerHTML = notisIsiHTML();
+  const l = $('dSetujuTeks'); if (l) l.textContent = nT('Saya telah membaca dan bersetuju data saya disimpan dan digunakan untuk tujuan di atas.', 'I have read and agree that my data is kept and used for the purpose above.'); }
+function notisBuka(){
+  $('npIsi').innerHTML = notisIsiHTML(); $('npTajuk').textContent = nT('Notis Privasi', 'Privacy Notice');
+  $('npSub').textContent = nT('Sila baca dan sahkan sebelum meneruskan.', 'Please read and confirm before continuing.');
+  $('npChkT').textContent = nT('Saya telah membaca dan bersetuju data saya disimpan dan digunakan untuk tujuan di atas.', 'I have read and agree that my data is kept and used for the purpose above.');
+  $('npChk').checked = false; $('npOk').disabled = true; $('npOk').textContent = nT('Setuju & teruskan', 'Agree & continue'); $('npTidak').textContent = nT('Tidak setuju — log keluar', 'Disagree — log out');
+  msg('npMsg', ''); $('mNotis').classList.remove('hidden');
+}
+async function notisSetuju(b){
+  const p = STATE.profil; if (!p) return;
+  busy(b, true, nT('Menyimpan…', 'Saving…'));
+  try {
+    const d = await apiPost({ type:'setuju_notis', id: p.id, setuju: true });
+    if (!d.ok) return msg('npMsg', esc(d.error || 'Gagal.'), 'err');
+    p.perluSetuju = false; $('mNotis').classList.add('hidden');
+    try { Object.keys(localStorage).filter(k => k.startsWith('ipcProf_')).forEach(k => { try { const o = JSON.parse(localStorage.getItem(k)); if (o && o.id === p.id){ o.perluSetuju = false; localStorage.setItem(k, JSON.stringify(o)); } } catch(e){} }); } catch(e){}
+    toast(nT('Terima kasih. Persetujuan anda direkodkan.', 'Thank you. Your consent has been recorded.'));
+  } catch(e){ msg('npMsg', nT('⚠ Gagal sambung ke pelayan. Cuba lagi.', '⚠ Could not reach the server. Please try again.'), 'err'); }
+  finally { busy(b, false); }
+}
+function notisTidak(){ $('mNotis').classList.add('hidden'); logout(); msg('loginMsg', nT('Anda perlu bersetuju dengan Notis Privasi untuk menggunakan portal. Hubungi UKI (ext. 1153) jika ada pertanyaan.', 'You need to agree to the Privacy Notice to use the portal. Contact UKI (ext. 1153) if you have questions.'), 'info'); }
+(function(){
+  const asal = renderDashboard;
+  renderDashboard = function(){
+    const r = asal.apply(this, arguments);
+    try { const p = STATE.profil, m = $('mNotis');
+      if (p && p.perluSetuju && m.classList.contains('hidden')) notisBuka();
+      else if (p && !p.perluSetuju && !m.classList.contains('hidden')) m.classList.add('hidden'); } catch(e){}
+    return r;
+  };
+  const sl = setLang;
+  setLang = function(){ const r = sl.apply(this, arguments); try { notisLukisDaftar(); if (!$('mNotis').classList.contains('hidden')) { const c = $('npChk').checked; notisBuka(); $('npChk').checked = c; $('npOk').disabled = !c; } } catch(e){} return r; };
+})();
+$('npChk').addEventListener('change', () => { $('npOk').disabled = !$('npChk').checked; });
+notisLukisDaftar();
+/* daftar: hantar persetujuan bersama pendaftaran */
+(function(){
+  const asal = apiPost;
+  apiPost = function(body){
+    if (body && body.type === 'daftar'){
+      if (!$('dSetuju').checked){ msg('daftarMsg', nT('Sila baca dan tanda persetujuan Notis Privasi.', 'Please read and tick the Privacy Notice agreement.'), 'err'); return Promise.resolve({ ok:false, error: nT('Sila baca dan tanda persetujuan Notis Privasi.', 'Please read and tick the Privacy Notice agreement.') }); }
+      body = Object.assign({}, body, { setuju: true });
+    }
+    return asal.apply(this, [body].concat([].slice.call(arguments, 1)));
+  };
+})();
+
+/* ---------- Maklum balas staf ---------- */
+FB_BAHAGIAN.splice(0, FB_BAHAGIAN.length, 'Modul EPSA & upload sijil', 'Rekod Kursus IPC', 'Orientasi', 'Bahan Rujukan', 'IPC GO! & Zon Arked', 'Lencana & hadiah', 'Lantikan Khas');
+const FB_ALIAS = { 'IPC GO! & Zon Arked': /IPC GO|Arked/i, 'Orientasi': /Orientasi/i };
+const FB_SOAL = [
+  ['q2', 'Portal ini mudah digunakan.', 'This portal is easy to use.'],
+  ['laju', 'Portal dibuka dengan pantas dan berfungsi tanpa masalah.', 'The portal loads quickly and works without problems.'],
+  ['jejak', 'Saya boleh menyemak semua rekod latihan kawalan infeksi saya dengan mudah di satu tempat.', 'I can easily check all my infection control training records in one place.', 'Rekod kursus IPC dalam portal ini bermula tahun 2027.', 'IPC course records in this portal start from 2027.'],
+  ['jimat', 'Portal ini menjimatkan masa saya berbanding cara lama (simpan sijil sendiri, borang kertas, WhatsApp).', 'This portal saves me time compared with the old way (keeping certificates myself, paper forms, WhatsApp).'],
+  ['belajar', 'Saya boleh menggunakan portal ini tanpa perlu diajar.', 'I can use this portal without being taught.'],
+  ['cadang', 'Saya akan mencadangkan portal ini kepada rakan sekerja.', 'I would recommend this portal to my colleagues.']
+];
+function fbLukisSoalan(){
+  const F = $('fbForm'); if (!F) return;
+  F.innerHTML = `<p class="fb-intro">${nT('Portal ini dibangunkan untuk menjejak semua latihan kawalan infeksi yang anda hadiri sepanjang perkhidmatan di HTPN dalam satu tempat: modul EPSA, orientasi, kursus UKI, sijil dan lantikan. Pendapat anda membantu kami menambah baik portal ini.', 'This portal was built to track all the infection control training you attend throughout your service at HTPN in one place: EPSA modules, orientation, UKI courses, certificates and appointments. Your opinion helps us improve it.')}</p>
+    <div class="fb-q"><b>1. ${nT('Secara keseluruhan, berapa bintang untuk portal ini?', 'Overall, how many stars would you give this portal?')}</b><div class="fb-stars" data-q="q1"></div></div>
+    ${FB_SOAL.map((q, i) => `<div class="fb-q"><b>${i + 2}. ${nT(q[1], q[2])}${q[3] ? `<small class="fb-nota">ℹ️ ${nT(q[3], q[4])}</small>` : ''}</b><div class="fb-scale" data-q="${q[0]}"></div></div>`).join('')}
+    <div class="fb-q"><b>8. ${nT('Bahagian yang paling berguna', 'Most useful sections')} <small>(${nT('boleh pilih lebih dari satu', 'choose any')})</small></b><div class="fb-chips" id="fbChips"></div></div>
+    <div class="fb-q"><b>9. ${nT('Cadangan penambahbaikan', 'Suggestions for improvement')} <small>(${nT('pilihan', 'optional')})</small></b>
+      <textarea id="fbKomen" rows="3" maxlength="800" placeholder="${nT('Apa yang boleh kami perbaiki?', 'What could we improve?')}"></textarea></div>
+    <label class="fb-anon"><input type="checkbox" id="fbAnon"> ${nT('Hantar tanpa nama', 'Submit anonymously')}</label>
+    <button class="btn btn-primary btn-block" id="bFbSend" style="margin-top:12px;" disabled>${nT('Hantar Maklum Balas', 'Submit Feedback')}</button>
+    <div class="msg" id="fbMsg"></div>`;
+  $('bFbSend').onclick = fbHantar;
+}
+semakFb = function(){ $('bFbSend').disabled = !(FB.q1 && FB_SOAL.every(q => FB[q[0]])); };
+bukaMaklumBalas = function(){
+  FB.q1 = 0; FB_SOAL.forEach(q => { FB[q[0]] = 0; }); FB.bahagian = [];
+  fbLukisSoalan(); lukisFbForm(); $('fbKomen').value = ''; $('fbAnon').checked = false;
+  $('fbForm').classList.remove('hidden'); $('fbDone').classList.add('hidden'); msg('fbMsg', ''); semakFb();
+  $('mFeedback').classList.remove('hidden');
+};
+async function fbHantar(){
+  const p = STATE.profil || {}, anon = $('fbAnon').checked, b = $('bFbSend'); busy(b, true, nT('Menghantar…', 'Sending…')); msg('fbMsg', '');
+  try {
+    const body = { type:'maklum_balas', id: anon ? '' : p.id, nama: anon ? '' : p.nama, jabatan: p.jabatan || '', kategori: p.kategori || '', q1: FB.q1,
+      bahagian: FB.bahagian.join(', '), komen: $('fbKomen').value.trim(), tanpaNama: anon };
+    FB_SOAL.forEach(q => { body[q[0]] = FB[q[0]]; });
+    const d = await apiPost(body);
+    if (!d.ok){ msg('fbMsg', esc(d.error || 'Gagal menghantar.'), 'err'); return; }
+    $('fbForm').classList.add('hidden'); $('fbDone').classList.remove('hidden'); bunyi('betul');
+  } catch(e){ msg('fbMsg', nT('⚠ Gagal sambung ke pelayan.', '⚠ Could not reach the server.'), 'err'); }
+  finally { busy(b, false); }
+}
+/* panel UKI: maklum balas staf */
+const FBK = [['q2', 'Mudah digunakan'], ['laju', 'Laju & stabil'], ['jejak', 'Penjejakan latihan'], ['jimat', 'Jimat masa'], ['belajar', 'Mudah dipelajari'], ['cadang', 'Cadang kepada rakan']];
+function fbPurata(L, k){ const v = L.map(x => Number(x[k]) || 0).filter(x => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+renderCoFeedback = function(){
+  const j = $('fbJab').value, L = CFB.items.filter(x => !j || x.jabatan === j), n = L.length, f1 = v => v == null ? '–' : v.toFixed(1);
+  $('fbKpi').innerHTML = [[n, 'Jumlah respons', ''], [f1(fbPurata(L, 'q1')) + ' ⭐', 'Penilaian keseluruhan (/5)', 'gold']].concat(FBK.map(([k, t]) => [f1(fbPurata(L, k)), t + ' (/5)', 'acc']))
+    .map(([v, l, c]) => `<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  const kira = FB_BAHAGIAN.map(b => [b, L.filter(x => FB_ALIAS[b] ? FB_ALIAS[b].test(x.bahagian || '') : String(x.bahagian || '').includes(b)).length]).sort((a, b) => b[1] - a[1]);
+  const mx = Math.max(1, ...kira.map(k => k[1]));
+  $('fbBahagian').innerHTML = kira.map(([b, c]) => `<div class="fbc-bar"><span>${esc(b)}</span><div class="t"><span style="width:${c / mx * 100}%"></span></div><span>${c}</span></div>`).join('');
+  const bt = [5,4,3,2,1].map(s => [s, L.filter(x => Number(x.q1) === s).length]), mb = Math.max(1, ...bt.map(k => k[1]));
+  $('fbBintang').innerHTML = bt.map(([s, c]) => `<div class="fbc-bar"><span>${'⭐'.repeat(s)}</span><div class="t"><span style="width:${c / mb * 100}%;background:linear-gradient(90deg,#f5b700,#ffd75e)"></span></div><span>${c}</span></div>`).join('');
+  const K = L.slice().sort((a, b) => String(b.masa).localeCompare(String(a.masa)));
+  $('fbKomenN').textContent = K.filter(x => x.komen).length;
+  $('fbList').innerHTML = K.length ? K.map(x => `<div class="fbc-it"><div class="h"><b>${x.nama ? esc(x.nama) : '<i>Tanpa nama</i>'}</b><span>${esc(x.jabatan || '—')}</span><span class="st">${'★'.repeat(Number(x.q1) || 0)}${'☆'.repeat(5 - (Number(x.q1) || 0))}</span>
+      <span>${FBK.filter(([k]) => x[k]).map(([k, t]) => `${t}: ${x[k]}`).join(' · ') || (x.q3 ? `Mudah: ${x.q2}/5 · IPC GO!: ${x.q3}/5` : '')}</span><span>${esc(x.masa)}</span></div>
+      ${x.komen ? `<p>${esc(x.komen)}</p>` : '<p style="color:#9aaec4;font-style:italic">Tiada komen.</p>'}
+      ${x.bahagian ? `<div class="tags">${String(x.bahagian).split(',').map(t => t.trim()).filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`).join('')
+    : '<p class="muted-note">Belum ada maklum balas.</p>';
+};
+$('fbJab').onchange = renderCoFeedback;
+$('bFbCsv').onclick = () => {
+  const j = $('fbJab').value, L = CFB.items.filter(x => !j || x.jabatan === j), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Masa', 'Nama', 'Jabatan', 'Kategori', 'Keseluruhan (1-5)'].concat(FBK.map(k => k[1] + ' (1-5)'), ['Bahagian Berguna', 'Cadangan'])]
+    .concat(L.map(x => [x.masa, x.nama || 'Tanpa nama', x.jabatan, x.kategori, x.q1].concat(FBK.map(([k]) => x[k] || ''), [x.bahagian, x.komen])));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type:'text/csv;charset=utf-8' });
+  simpanFail('Maklum_Balas_Staf_' + ymd(new Date()) + '.csv', blob);
+};
+
+/* ---------- Maklum balas pentadbir (Koordinator & Liaison) ---------- */
+const MBP_S = [
+  ['urus', 'Kemudahan mengurus data staf', 'Tambah, sahkan, pindah dan tanda staf yang keluar.', 'Sukar', 'Sangat mudah'],
+  ['laju', 'Kebolehpercayaan & kelajuan', '', 'Lambat / bermasalah', 'Pantas & stabil'],
+  ['aliran', 'Integrasi dengan aliran kerja', 'Adakah sistem ini sesuai dengan rutin kerja sedia ada?', 'Mengganggu', 'Lancar'],
+  ['belajar', 'Mudah dipelajari', 'Boleh digunakan dengan yakin tanpa latihan terperinci?', 'Perlu latihan banyak', 'Intuitif / mudah'],
+  ['laporan', 'Membantu penyediaan laporan', 'Laporan HIACC, laporan HOD dan laporan jabatan.', 'Tidak membantu', 'Sangat membantu'],
+  ['replika', 'Sesuai dilaksanakan di hospital lain', '', 'Tidak sesuai', 'Sangat sesuai'],
+  ['puas', 'Kepuasan keseluruhan & cadangan', 'Adakah anda akan mencadangkan sistem ini kepada hospital lain?', 'Tidak cadang', 'Sangat cadang']
+];
+const MBP_MASA = ['< 1 jam', '1–3 jam', '3–5 jam', '> 5 jam'];
+const MBP_FUNGSI = ['Pendaftaran & pengesahan staf', 'Dashboard EPSA', 'Laporan Orientasi', 'Rekod Kursus', 'Laporan HOD', 'Lantikan Khas', 'Peringatan'];
+const MBP = { j: {}, masa: '', fungsi: [], d: null };
+function mbpBorang(){
+  MBP.j = {}; MBP.masa = ''; MBP.fungsi = [];
+  const peranan = STATE.coRole === 'liaison' ? 'Liaison — ' + (STATE.coJab || '') : 'Koordinator UKI';
+  $('mbpForm').innerHTML = `<p class="co-p" style="margin:0 0 10px">Anda menjawab sebagai <b>${esc(peranan)}</b>. Penilaian kebolehgunaan sistem dari sudut pentadbir — untuk penambahbaikan dan replikasi ke hospital lain.</p>
+    ${MBP_S.map((q, i) => `<div class="mbp-q"><b>${i + 1}. ${esc(q[1])}</b>${q[2] ? `<small>${esc(q[2])}</small>` : ''}
+      <div class="mbp-ends"><span>1 = ${esc(q[3])}</span><span>5 = ${esc(q[4])}</span></div>
+      <div class="mbp-scale" data-k="${q[0]}">${[1,2,3,4,5].map(v => `<button type="button" data-v="${v}">${v}</button>`).join('')}</div></div>`).join('')}
+    <div class="mbp-q"><b>8. Anggaran masa kerja yang dijimatkan seminggu</b><small>Berbanding cara lama (Excel manual, borang kertas, kumpul sijil).</small>
+      <div class="mbp-chips" id="mbpMasa">${MBP_MASA.map(m => `<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
+    <div class="mbp-q"><b>9. Fungsi paling berguna</b><small>Boleh pilih lebih dari satu.</small>
+      <div class="mbp-chips" id="mbpFungsi">${MBP_FUNGSI.map(m => `<button type="button" data-f="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
+    <div class="mbp-q"><b>10. Cadangan penambahbaikan / ciri baharu</b><textarea id="mbpCad" rows="3" maxlength="1000" placeholder="Idea atau ciri yang diperlukan…"></textarea></div>
+    <div class="mbp-q"><b>11. Masalah yang dihadapi</b><textarea id="mbpMas" rows="3" maxlength="1000" placeholder="Bug, sistem tersekat, paparan bermasalah…"></textarea></div>
+    <div class="mbp-q"><b>Nama</b> <small style="display:inline">(pilihan)</small><input id="mbpNama" class="lt-cari" maxlength="120" placeholder="Boleh dibiarkan kosong"></div>
+    <button class="btn btn-primary btn-block" type="button" id="bMbp" disabled onclick="mbpHantar(this)">Hantar Maklum Balas</button>
+    <div class="msg" id="mbpMsg"></div>`;
+  $('mbpForm').querySelectorAll('.mbp-scale').forEach(el => el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    MBP.j[el.dataset.k] = Number(b.dataset.v); el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); mbpSemak(); }));
+  $('mbpMasa').querySelectorAll('button').forEach(b => b.onclick = () => { MBP.masa = b.dataset.m; $('mbpMasa').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('mbpFungsi').querySelectorAll('button').forEach(b => b.onclick = () => { const f = b.dataset.f, i = MBP.fungsi.indexOf(f); if (i >= 0) MBP.fungsi.splice(i, 1); else MBP.fungsi.push(f); b.classList.toggle('on', i < 0); });
+  $('mbpForm').classList.remove('hidden'); $('mbpDone').classList.add('hidden');
+}
+function mbpSemak(){ $('bMbp').disabled = !MBP_S.every(q => MBP.j[q[0]]); }
+async function mbpHantar(b){
+  busy(b, true, 'Menghantar…'); msg('mbpMsg', '');
+  try {
+    const d = await apiPost({ type:'mbp_hantar', pin: STATE.coPin, jawapan: MBP.j, masa: MBP.masa, fungsi: MBP.fungsi.join(', '), cadangan: $('mbpCad').value.trim(), masalah: $('mbpMas').value.trim(), nama: $('mbpNama').value.trim() });
+    if (!d.ok) return msg('mbpMsg', esc(d.error || 'Gagal menghantar.'), 'err');
+    $('mbpForm').classList.add('hidden'); $('mbpDone').classList.remove('hidden'); if (STATE.coRole !== 'liaison') mbpMuat();
+  } catch(e){ msg('mbpMsg', '⚠ Gagal sambung ke pelayan.', 'err'); } finally { busy(b, false); }
+}
+async function mbpMuat(){
+  $('mbpRingkas').innerHTML = '<span class="spinner dark"></span>';
+  try { const d = await apiPost({ type:'coord_mbp', pin: STATE.coPin }); if (!d.ok) throw new Error(d.error); MBP.d = d.items || []; }
+  catch(e){ $('mbpRingkas').innerHTML = '<p class="muted-note">⚠ Gagal memuat. Pastikan Code.gs terkini sudah di-Deploy (New version).</p>'; return; }
+  mbpLukisRingkas();
+}
+function mbpLukisRingkas(){
+  const L = MBP.d || [], n = L.length, pr = k => { const v = L.map(x => x[k]).filter(Boolean); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–'; };
+  const nUki = L.filter(x => /UKI/.test(x.peranan)).length, nLi = n - nUki;
+  const kira = (arr, f) => arr.map(a => [a, L.filter(x => f(x, a)).length]);
+  const bar = (rows) => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.map(([a, c]) => `<div class="fbc-bar"><span>${esc(a)}</span><div class="t"><span style="width:${c / mx * 100}%"></span></div><span>${c}</span></div>`).join(''); };
+  $('mbpRingkas').innerHTML = `<div class="kpi-grid"><div class="kpi"><div class="v">${n}</div><div class="l">Respons (UKI ${nUki} · Liaison ${nLi})</div></div>
+      ${MBP_S.map(q => `<div class="kpi acc"><div class="v">${pr(q[0])}</div><div class="l">${esc(q[1])} (/5)</div></div>`).join('')}</div>
+    <div class="co-two" style="margin-top:12px"><div class="co-box"><h4>Masa dijimatkan seminggu</h4>${bar(kira(MBP_MASA, (x, a) => x.masaJimat === a))}</div>
+      <div class="co-box"><h4>Fungsi paling berguna</h4>${bar(kira(MBP_FUNGSI, (x, a) => String(x.fungsi).includes(a)).sort((a, b) => b[1] - a[1]))}</div></div>
+    <div class="co-box" style="margin-top:12px"><h4>Cadangan &amp; masalah</h4><div class="fbc-list">${L.filter(x => x.cadangan || x.masalah).slice().reverse().map(x => `<div class="fbc-it"><div class="h"><b>${esc(x.nama || x.peranan)}</b><span>${esc(x.jabatan)}</span><span>${esc(x.masa)}</span></div>
+      ${x.cadangan ? `<p>💡 ${esc(x.cadangan)}</p>` : ''}${x.masalah ? `<p>⚠ ${esc(x.masalah)}</p>` : ''}</div>`).join('') || '<p class="muted-note">Tiada komen lagi.</p>'}</div></div>`;
+}
+async function mbpXlsx(b){
+  if (!MBP.d) return; busy(b, true, '…');
+  try { await muatSkrip(LIB.xlsx);
+    const H = ['Masa', 'Peranan', 'Jabatan', 'Nama'].concat(MBP_S.map(q => q[1] + ' (1-5)'), ['Masa dijimatkan seminggu', 'Fungsi berguna', 'Cadangan', 'Masalah']);
+    const ws = XLSX.utils.aoa_to_sheet([H].concat(MBP.d.map(x => [x.masa, x.peranan, x.jabatan, x.nama].concat(MBP_S.map(q => x[q[0]] || ''), [x.masaJimat, x.fungsi, x.cadangan, x.masalah]))));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Maklum Balas Pentadbir');
+    await simpanFail('Maklum_Balas_Pentadbir_' + ymd(new Date()) + '.xlsx', new Blob([XLSX.write(wb, { bookType:'xlsx', type:'array' })], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  } catch(e){ toast('Gagal menjana Excel.'); } finally { busy(b, false); }
+}
+(function(){
+  const asalTab = coTab;
+  coTab = function(id){ const r = asalTab.apply(this, arguments); if (id === 'sec-mbp' && STATE.coPin){ mbpBorang(); if (STATE.coRole !== 'liaison') mbpMuat(); } return r; };
 })();
 </script>
 
